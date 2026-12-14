@@ -1,0 +1,116 @@
+from pathlib import Path
+
+import pytest
+
+from medium_podcast import pipeline as pl
+from medium_podcast.config import load_config
+from medium_podcast.feed import parse_feed
+from medium_podcast.youtube import build_metadata
+
+FIXTURE = (Path(__file__).parent / "fixtures" / "feed.xml").read_bytes()
+EXAMPLE = Path(__file__).parent.parent / "config.example.toml"
+
+
+@pytest.fixture
+def cfg(tmp_path):
+    text = EXAMPLE.read_text("utf-8").replace("YOUR_MEDIUM_USERNAME", "sean")
+    text = text.replace('data_dir = "data"', f'data_dir = "{tmp_path / "data"}"')
+    text = text.replace("notify = true", "notify = false")
+    p = tmp_path / "config.toml"
+    p.write_text(text, "utf-8")
+    return load_config(p)
+
+
+def test_config_requires_username(tmp_path):
+    p = tmp_path / "c.toml"
+    p.write_text(EXAMPLE.read_text("utf-8"), "utf-8")
+    with pytest.raises(ValueError):
+        load_config(p)
+
+
+def test_first_run_baseline_then_new(cfg):
+    arts = parse_feed(FIXTURE)
+    p = pl.Pipeline(cfg)
+    assert p.pending_articles(arts[:1]) == []  # baseline records old post
+    assert p.state.initialized
+    assert p.pending_articles(arts) == [arts[1]]
+
+
+def test_tag_filter_marks_skipped(cfg):
+    cfg.medium.include_tags = ["product"]
+    cfg.app.skip_existing_on_first_run = False
+    arts = parse_feed(FIXTURE)
+    p = pl.Pipeline(cfg)
+    assert p.pending_articles(arts) == [arts[1]]
+    assert p.state.get(arts[0].guid)["status"] == "skipped"
+
+
+def test_process_resumes_and_retries(cfg, monkeypatch):
+    arts = parse_feed(FIXTURE)
+    a = arts[1]
+    calls = []
+
+    async def fake_create(article):
+        calls.append("create")
+        return "nb1", "src1"
+
+    async def fake_generate(nb_id, nb_cfg, out, task_id=None, on_task=None):
+        calls.append(("gen", task_id))
+        if task_id is None:
+            on_task("task1")
+            raise TimeoutError("still rendering")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(b"mp4")
+        return out
+
+    def fake_upload(video, article, yt_cfg, token):
+        calls.append(("upload", video.name))
+        return "vid123"
+
+    monkeypatch.setattr(pl.notebook, "create_notebook", fake_create)
+    monkeypatch.setattr(pl.notebook, "generate_media", fake_generate)
+    monkeypatch.setattr(pl.youtube, "upload", fake_upload)
+
+    p = pl.Pipeline(cfg)
+    assert p.process(a) == 0
+    rec = p.state.get(a.guid)
+    assert rec["status"] == "pending" and rec["task_id"] == "task1"
+    assert p.process(a) == 1  # resumes waiting on task1, no new notebook
+    assert calls == ["create", ("gen", None), ("gen", "task1"), ("upload", "notebooklm.mp4")]
+    assert p.state.get(a.guid)["status"] == "done"
+    assert p.state.get(a.guid)["youtube_id"] == "vid123"
+
+
+def test_gives_up_after_max_attempts(cfg, monkeypatch):
+    a = parse_feed(FIXTURE)[1]
+
+    async def boom(article):
+        raise RuntimeError("login expired")
+
+    monkeypatch.setattr(pl.notebook, "create_notebook", boom)
+    p = pl.Pipeline(cfg)
+    for _ in range(pl.MAX_ATTEMPTS):
+        p.process(a)
+    assert p.state.get(a.guid)["status"] == "failed"
+    cfg.app.skip_existing_on_first_run = False
+    assert p.pending_articles([a]) == []
+
+
+def test_youtube_metadata(cfg):
+    a = parse_feed(FIXTURE)[1]
+    body = build_metadata(a, cfg.youtube)
+    assert body["snippet"]["title"] == "新文章：用 RAG 打造產品知識庫｜Podcast"
+    assert a.link in body["snippet"]["description"]
+    assert body["status"]["privacyStatus"] == "private"
+    assert body["snippet"]["tags"] == ["product", "ai", "podcast"]
+
+
+def test_audio_mode_builds_video(cfg, tmp_path):
+    from medium_podcast import video
+    import subprocess
+    cover = video.make_cover("測試標題 Test", cfg.video, tmp_path / "c.png", None)
+    audio = tmp_path / "a.m4a"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=2",
+                    "-c:a", "aac", str(audio)], check=True)
+    out = video.audio_to_video(audio, cover, tmp_path / "e.mp4")
+    assert out.stat().st_size > 0

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+<channel>
+<title>Stories by Sean on Medium</title>
+<link>https://medium.com/@sean</link>
+<item>
+<title>新文章：用 RAG 打造產品知識庫</title>
+<link>https://medium.com/@sean/rag-product-kb-1a2b3c4d5e6f?source=rss-abc</link>
+<guid isPermaLink="false">https://medium.com/p/1a2b3c4d5e6f</guid>
+<category>product</category><category>ai</category>
+<pubDate>Sat, 13 Dec 2026 10:00:00 GMT</pubDate>
+<content:encoded><![CDATA[<h3>為什麼需要知識庫</h3><p>產品文件散落各處，客服很難找到答案。</p><figure><img src="x.png"><figcaption>架構圖</figcaption></figure><ul><li>收集文件</li><li>切塊與向量化</li></ul><pre>pip install foo
+run foo</pre><img src="https://medium.com/_/stat?event=post" width="1" height="1"><hr><p><a href="https://medium.com/p/1a2b">新文章：用 RAG 打造產品知識庫</a> was originally published in <a href="https://medium.com/x">X</a> on Medium.</p>]]></content:encoded>
+</item>
+<item>
+<title>舊文章</title>
+<link>https://medium.com/@sean/old-post-0f0e0d0c0b0a?source=rss-abc</link>
+<guid isPermaLink="false">https://medium.com/p/0f0e0d0c0b0a</guid>
+<category>life</category>
+<pubDate>Mon, 01 Dec 2026 10:00:00 GMT</pubDate>
+<content:encoded><![CDATA[<p>短文</p>]]></content:encoded>
+</item>
+</channel>
+</rss>

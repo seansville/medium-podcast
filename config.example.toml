@@ -1,0 +1,68 @@
+# 複製成 config.toml 後修改。config.toml 不會進 git。
+
+[medium]
+# 你的 Medium 帳號（@ 後面那段），例如 "sean"
+username = "YOUR_MEDIUM_USERNAME"
+# 只處理帶有這些標籤的文章；留空 [] 代表全部文章都處理
+include_tags = []
+
+[notebooklm]
+# 產出類型：
+#   video = NotebookLM「影片摘要」：自動產生投影片圖文 + AI 旁白的影片（預設）
+#   audio = NotebookLM「語音摘要」：雙人對談音檔，再配上封面圖轉成影片
+mode = "video"
+# 語言代碼：zh_Hant（繁中）、zh_Hans（簡中）、en、ja ...
+language = "zh_Hant"
+# 給 AI 的指示，可自由修改
+instructions = "這是作者在 Medium 發表的產品與技術文章。請先講文章要解決的問題，再講核心觀點與實作細節，最後總結給觀眾的重點。"
+# 影片格式（mode=video）：explainer（完整說明）、brief（精簡）
+video_format = "explainer"
+# 影片風格（mode=video）：auto、classic、whiteboard、watercolor、retro_print、heritage、paper_craft、anime、kawaii、custom
+video_style = "auto"
+# video_style = "custom" 時的自訂風格描述
+style_prompt = ""
+# 語音格式（mode=audio）：deep_dive、brief、critique、debate
+audio_format = "deep_dive"
+# 語音長度（mode=audio）：short、default、long
+audio_length = "default"
+# 等待 NotebookLM 產生內容的上限（秒）；影片通常要 10–30 分鐘
+timeout_seconds = 3600
+
+[video]
+# 以下只在 notebooklm.mode = "audio" 時使用
+# 封面圖（建議 1920x1080 PNG/JPG）；留空會自動產生純色背景
+cover_image = ""
+# 是否在封面上加文章標題
+overlay_title = true
+# 中文字型（macOS 內建）
+font_path = "/System/Library/Fonts/Hiragino Sans GB.ttc"
+background_color = "#1f2937"
+text_color = "#ffffff"
+
+[youtube]
+# 在 Google Cloud 下載的 OAuth 用戶端 JSON 路徑
+client_secret_file = "client_secret.json"
+# private / unlisted / public。API 專案未通過 YouTube 審核前，影片一律會被鎖成私人。
+privacy_status = "private"
+# 28 = 科學與技術
+category_id = "28"
+default_language = "zh-Hant"
+extra_tags = ["podcast"]
+# 說明欄，可用 {title}、{link}
+description_template = """本集由 AI 根據我的 Medium 文章《{title}》製作的語音導讀。
+
+原文連結：{link}
+
+#podcast"""
+# 標題，可用 {title}
+title_template = "{title}｜Podcast"
+# 加入播放清單（填 playlist ID，留空不加）
+playlist_id = ""
+
+[app]
+# 工作資料（狀態、音檔、影片、log）存放位置
+data_dir = "data"
+# 第一次執行時，既有文章只記錄為「已看過」，不補做
+skip_existing_on_first_run = true
+# 是否發 macOS 系統通知
+notify = true
