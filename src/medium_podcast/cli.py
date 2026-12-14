@@ -48,8 +48,20 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = load_config(args.config)
     _setup_logging(cfg.data_dir, args.verbose)
+    try:
+        return _dispatch(args, cfg)
+    except KeyboardInterrupt:
+        logging.getLogger("medium_podcast").warning("使用者中斷")
+        return 130
+    except Exception as e:
+        logging.getLogger("medium_podcast").error("執行失敗：%s", e, exc_info=args.verbose)
+        return 1
+
+
+def _dispatch(args, cfg) -> int:
     from .pipeline import Pipeline  # imported late so config errors show first
 
+    logging.getLogger("medium_podcast").info("開始執行：%s", args.cmd)
     if args.cmd == "run":
         Pipeline(cfg, dry_run=args.dry_run).run(limit=args.limit)
         return 0

@@ -90,6 +90,7 @@ class Pipeline:
 
     def process_link(self, link: str, force: bool = False, title: str | None = None) -> int:
         with run_lock(self.cfg.data_dir):
+            log.info("讀取 RSS：%s", self.cfg.medium.feed_url)
             a = self.find_article(link, fetch_feed(self.cfg.medium.feed_url))
             if a is None:
                 log.info("RSS 裡沒有這篇，改讓 NotebookLM 直接讀網址")
@@ -124,6 +125,7 @@ class Pipeline:
         if rec.get("status") == "done":
             log.info("已完成過：%s https://youtu.be/%s", a.title, rec.get("youtube_id"))
             return 0
+        log.info("開始處理：%s（%s）", a.title, a.link)
         rec["attempts"] = rec.get("attempts", 0) + 1
         self.state.update(a.guid, status="in_progress")
         work = self.cfg.data_dir / "episodes" / slug(a)
