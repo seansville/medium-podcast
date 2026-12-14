@@ -165,6 +165,7 @@ def test_refresh_youtube_accepts_smart_quotes_and_other_domain(cfg, monkeypatch)
 def test_thumbnail_uses_ai_scene_when_key_present(cfg, monkeypatch, tmp_path):
     a = parse_feed(FIXTURE)[1]
     cfg.thumbnail.enabled = True
+    cfg.thumbnail.ai_scene = True
     p = pl.Pipeline(cfg)
     rec = p.state.ensure(a.guid, title=a.title, link=a.link, notebook_id="nb1")
 
