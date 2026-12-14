@@ -98,11 +98,19 @@ def parse_feed_obj(parsed) -> list[Article]:
 POST_ID_RE = re.compile(r"(?:^|[-/])([0-9a-f]{10,12})/?$")
 
 
+_QUOTES = " \t\r\n'\"‘’“”「」<>"
+
+
+def clean_link(url: str) -> str:
+    """Strip stray quotes (macOS smart quotes included) and whitespace around a pasted URL."""
+    return (url or "").strip(_QUOTES)
+
+
 def post_id(url: str) -> str | None:
     """Medium's post id: the trailing hex in /p/<id> or <slug>-<id>."""
     from urllib.parse import unquote, urlsplit
 
-    path = unquote(urlsplit(url.strip()).path).rstrip("/")
+    path = unquote(urlsplit(clean_link(url)).path).rstrip("/")
     m = POST_ID_RE.search(path)
     return m.group(1) if m else None
 
@@ -115,7 +123,7 @@ def fetch_article_page(url: str, title: str | None = None) -> Article:
     """
     import urllib.request
 
-    url = url.split("?")[0].split("#")[0]
+    url = clean_link(url).split("?")[0].split("#")[0]
     if not title:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})

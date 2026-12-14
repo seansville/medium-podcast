@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import notebook, video, youtube
 from .config import Config
-from .feed import Article, fetch_article_page, fetch_feed, matches_tags, post_id
+from .feed import Article, clean_link, fetch_article_page, fetch_feed, matches_tags, post_id
 from .notify import notify
 from .state import State
 
@@ -112,7 +112,7 @@ class Pipeline:
     @staticmethod
     def find_article(link: str, articles: list[Article]) -> Article | None:
         pid = post_id(link)
-        clean = link.split("?")[0].rstrip("/")
+        clean = clean_link(link).split("?")[0].rstrip("/")
         for a in articles:
             if pid and pid in {post_id(a.link), post_id(a.guid)}:
                 return a

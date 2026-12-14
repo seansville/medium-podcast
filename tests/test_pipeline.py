@@ -142,3 +142,20 @@ def test_clean_summary():
     from medium_podcast.notebook import clean_summary
     raw = "核心觀點是 **架構自癒** [1]。\n・重點一 [2, 3]\n\n\n\n・重點二[4-5]"
     assert clean_summary(raw) == "核心觀點是 架構自癒。\n・重點一\n\n・重點二"
+
+
+def test_refresh_youtube_accepts_smart_quotes_and_other_domain(cfg, monkeypatch):
+    arts = parse_feed(FIXTURE)
+    a = arts[1]
+    p = pl.Pipeline(cfg)
+    p.state.update(a.guid, title=a.title, link=a.link, notebook_id="nb1", youtube_id="vid9",
+                   summary="舊摘要", status="done")
+    monkeypatch.setattr(pl, "fetch_feed", lambda url: arts)
+    seen = {}
+
+    def fake_update(vid, article, yt_cfg, token, summary=""):
+        seen.update(vid=vid, title=article.title, summary=summary)
+
+    monkeypatch.setattr(pl.youtube, "update_metadata", fake_update)
+    p.refresh_youtube("‘https://medium.com/@sean/%E6%96%B0-1a2b3c4d5e6f‘", new_summary=False)
+    assert seen == {"vid": "vid9", "title": a.title, "summary": "舊摘要"}

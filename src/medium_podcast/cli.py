@@ -49,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("doctor", help="檢查環境設定")
     args = p.parse_args(argv)
 
+    if getattr(args, "link", None):
+        from .feed import clean_link
+        args.link = clean_link(args.link)
     cfg = load_config(args.config)
     _setup_logging(cfg.data_dir, args.verbose)
     try:
