@@ -20,7 +20,8 @@ def test_parse_hook_fallback_to_title():
 
 def test_wrap_prefers_comma_and_keeps_latin_words():
     font = ImageFont.load_default(40)
-    assert th._wrap("abc，defg", font, 10_000) == ["abc，", "defg"]
+    assert th._wrap("abc，defg", font, 10_000) == ["abc，defg"]
+    assert th._wrap("abc，defg", font, max(font.getlength("abc，"), font.getlength("defg"))) == ["abc，", "defg"]
     lines = th._wrap("hello world again", font, font.getlength("hello world"))
     assert lines[0] == "hello world"
 

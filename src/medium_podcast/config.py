@@ -63,6 +63,9 @@ class ThumbnailConfig:
     accent_color: str = "#FACC15"
     use_video_frame: bool = True
     hook_prompt: str = ""
+    ai_scene: bool = True
+    image_model: str = "gemini-3.1-flash-image"
+    accent_name: str = "warm amber"
 
 
 @dataclass

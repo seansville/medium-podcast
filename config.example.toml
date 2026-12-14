@@ -76,7 +76,14 @@ tag = "PODCAST"
 font_path = ""
 background_color = "#0B1220"
 accent_color = "#FACC15"
-# 是否用影片畫面（模糊、壓暗）當背景
+# 用 AI（Gemini 生圖）產生符合主題的人物情境圖當背景
+# 需要在專案資料夾的 .env 檔放 GEMINI_API_KEY=...（見 README）；沒有金鑰時改用影片畫面
+ai_scene = true
+# gemini-3.1-flash-image（品質較好，約 US$0.07/張）或 gemini-3.1-flash-lite-image（約 US$0.03/張）
+image_model = "gemini-3.1-flash-image"
+# 人物輪廓光的顏色（英文描述，建議與 accent_color 相近）
+accent_name = "warm amber"
+# 沒有 AI 圖時，是否用影片畫面（模糊、壓暗）當背景
 use_video_frame = true
 # 給 NotebookLM 想縮圖文字的指示；留空使用內建版本
 hook_prompt = ""

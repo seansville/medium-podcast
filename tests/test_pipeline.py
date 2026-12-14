@@ -160,3 +160,36 @@ def test_refresh_youtube_accepts_smart_quotes_and_other_domain(cfg, monkeypatch)
     monkeypatch.setattr(pl.youtube, "update_metadata", fake_update)
     p.refresh_youtube("‘https://medium.com/@sean/%E6%96%B0-1a2b3c4d5e6f‘", new_summary=False)
     assert seen == {"vid": "vid9", "title": a.title, "summary": "舊摘要"}
+
+
+def test_thumbnail_uses_ai_scene_when_key_present(cfg, monkeypatch, tmp_path):
+    a = parse_feed(FIXTURE)[1]
+    cfg.thumbnail.enabled = True
+    p = pl.Pipeline(cfg)
+    rec = p.state.ensure(a.guid, title=a.title, link=a.link, notebook_id="nb1")
+
+    async def fake_ask(nb, prompt):
+        assert "SCENE" in prompt
+        return "HOOK: 一句主張\nHIGHLIGHT: 主張\nSUB: 副標\nSCENE: A surprised engineer at a desk"
+
+    made = {}
+
+    def fake_scene(scene, out, key, model, accent):
+        made.update(scene=scene, key=key, model=model)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        from PIL import Image
+        Image.new("RGB", (1376, 768), "gray").save(out)
+        return out
+
+    rendered = {}
+    monkeypatch.setattr(pl.notebook, "ask", fake_ask)
+    monkeypatch.setattr(pl.imagegen, "generate_scene", fake_scene)
+    monkeypatch.setattr(pl.thumbnail, "ensure_font", lambda fp, d: Path("font.ttf"))
+    monkeypatch.setattr(pl.thumbnail, "render",
+                        lambda t, out, font, frame, **kw: rendered.update(t=t, **kw) or out)
+    (cfg.base_dir / ".env").write_text("GEMINI_API_KEY='k123'\n")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    p.make_thumbnail(a, rec, tmp_path / "ep")
+    assert made == {"scene": "A surprised engineer at a desk", "key": "k123", "model": cfg.thumbnail.image_model}
+    assert rendered["scene_image"] == tmp_path / "ep" / "scene.png"
+    assert rendered["t"].hook == "一句主張"

@@ -78,7 +78,22 @@ uv run medium-podcast youtube-auth   # 開瀏覽器，選你的 YouTube 頻道�
 uv run medium-podcast doctor         # 全部 ✅ 就可以了
 ```
 
-### 6.（選擇性）申請 YouTube API 審核，讓影片能直接公開
+### 6. 設定 AI 縮圖（Gemini 生圖金鑰）
+
+縮圖的人物情境圖由 Google Gemini 生圖產生，每張約 US$0.07（約 NT$2），需要綁定付款方式。
+
+1. 到 [Google AI Studio](https://aistudio.google.com/apikey)，用你的 Google 帳號登入，按「Create API key」。可以選剛才建的 `medium-podcast` 專案。
+2. 依畫面提示為該專案「Set up billing」（生圖沒有免費額度）。建議到 Google Cloud 的「帳單 → 預算與快訊」設一個每月上限提醒，例如 US$5。
+3. 在 `~/medium-podcast/` 建一個 `.env` 檔，內容只有一行（已被 `.gitignore` 排除，不會上傳）：
+   ```
+   GEMINI_API_KEY=你的金鑰
+   ```
+   可以用 `open -e .env` 編輯。**金鑰不要貼到聊天或任何地方。**
+4. 預覽：`uv run medium-podcast thumbnail <文章網址> --new`
+
+沒有金鑰時，縮圖會自動改用影片畫面當背景，不會影響影片上傳。
+
+### 7.（選擇性）申請 YouTube API 審核，讓影片能直接公開
 
 填寫 [YouTube API Services 稽核與配額表單](https://support.google.com/youtube/contact/yt_api_form)，用途照實寫「個人頻道，自動上傳自己 Medium 文章的影片摘要」。通過後把 `privacy_status` 改成 `public`。
 

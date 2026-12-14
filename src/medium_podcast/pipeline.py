@@ -8,7 +8,7 @@ import re
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import notebook, thumbnail, video, youtube
+from . import imagegen, notebook, thumbnail, video, youtube
 from .config import Config
 from .feed import Article, clean_link, fetch_article_page, fetch_feed, matches_tags, post_id
 from .notify import notify
@@ -192,16 +192,38 @@ class Pipeline:
                 log.warning("產生縮圖文字失敗，改用標題：%s", e)
                 answer = ""
             t = thumbnail.parse_hook(answer, a.title)
-            self.state.update(a.guid, thumbnail_text={"hook": t.hook, "highlight": t.highlight, "sub": t.sub})
+            self.state.update(a.guid, thumbnail_text={"hook": t.hook, "highlight": t.highlight,
+                                                      "sub": t.sub, "scene": t.scene})
+            (work / "scene.png").unlink(missing_ok=True)
         t = thumbnail.ThumbnailText(**rec["thumbnail_text"])
+        scene_img = self._scene_image(t, work)
         frame = None
-        if tcfg.use_video_frame and rec.get("video_path"):
+        if not scene_img and tcfg.use_video_frame and rec.get("video_path"):
             frame = thumbnail.video_frame(Path(rec["video_path"]), work / "frame.png")
         font = thumbnail.ensure_font(tcfg.font_path, self.cfg.data_dir / "fonts")
         out = thumbnail.render(t, work / "thumbnail.jpg", font, frame, tag=tcfg.tag,
-                               bg=tcfg.background_color, accent=tcfg.accent_color)
+                               bg=tcfg.background_color, accent=tcfg.accent_color,
+                               scene_image=scene_img)
         log.info("縮圖：%s（%s）", out, t.hook)
         return out
+
+    def _scene_image(self, t, work: Path) -> Path | None:
+        tcfg = self.cfg.thumbnail
+        out = work / "scene.png"
+        if not tcfg.ai_scene:
+            return None
+        if out.exists():
+            return out
+        key = imagegen.load_api_key(self.cfg.base_dir / ".env")
+        if not key:
+            log.warning("沒有 GEMINI_API_KEY，縮圖改用影片畫面當背景（設定方式見 README）")
+            return None
+        scene = t.scene or f"A thoughtful tech professional reacting to: {t.hook}"
+        try:
+            return imagegen.generate_scene(scene, out, key, tcfg.image_model, tcfg.accent_name)
+        except Exception as e:
+            log.warning("AI 情境圖產生失敗，改用影片畫面：%s", e)
+            return None
 
     def _summary(self, a: Article, rec: dict, refresh: bool = False) -> str:
         if "{summary}" not in self.cfg.youtube.description_template:
