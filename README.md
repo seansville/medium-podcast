@@ -78,9 +78,9 @@ uv run medium-podcast youtube-auth   # 開瀏覽器，選你的 YouTube 頻道�
 uv run medium-podcast doctor         # 全部 ✅ 就可以了
 ```
 
-### 6. 設定 AI 縮圖（Gemini 生圖金鑰）
+### 6.（選擇性，付費）AI 人物縮圖
 
-縮圖的人物情境圖由 Google Gemini 生圖產生，每張約 US$0.07（約 NT$2），需要綁定付款方式。
+預設不開啟。想要縮圖上有 AI 產生的人物情境圖時，把 `config.toml` 的 `thumbnail.ai_scene` 改成 `true`，並設定 Gemini 金鑰。每張約 US$0.07（約 NT$2），需要綁定付款方式。
 
 1. 到 [Google AI Studio](https://aistudio.google.com/apikey)，用你的 Google 帳號登入，按「Create API key」。可以選剛才建的 `medium-podcast` 專案。
 2. 依畫面提示為該專案「Set up billing」（生圖沒有免費額度）。建議到 Google Cloud 的「帳單 → 預算與快訊」設一個每月上限提醒，例如 US$5。
