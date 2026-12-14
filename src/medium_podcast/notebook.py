@@ -7,6 +7,7 @@ accounts yet; swap this module out once it does.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from notebooklm import (
@@ -121,3 +122,23 @@ async def generate_media(notebook_id: str, cfg: NotebookConfig, out_path: Path, 
         else:
             await arts.download_audio(notebook_id, str(out_path), artifact_id=task_id)
     return out_path
+
+
+_CITATION_RE = re.compile(r"\s*\[\d+(?:\s*[-,–]\s*\d+)*\]")
+
+
+def clean_summary(text: str) -> str:
+    """Drop NotebookLM citation markers like [1] or [2, 3] and markdown bold."""
+    text = _CITATION_RE.sub("", text or "")
+    text = text.replace("**", "")
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+async def write_summary(notebook_id: str, prompt: str) -> str:
+    async with NotebookLMClient.from_storage() as client:
+        result = await client.chat.ask(notebook_id, prompt)
+    summary = clean_summary(result.answer)
+    if not summary:
+        raise RuntimeError("NotebookLM 沒有回傳摘要內容")
+    return summary

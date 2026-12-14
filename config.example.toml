@@ -18,9 +18,14 @@ instructions = "這是作者在 Medium 發表的產品與技術文章。請先�
 # 影片格式（mode=video）：explainer（完整說明）、brief（精簡）
 video_format = "explainer"
 # 影片風格（mode=video）：auto、classic、whiteboard、watercolor、retro_print、heritage、paper_craft、anime、kawaii、custom
-video_style = "auto"
-# video_style = "custom" 時的自訂風格描述
-style_prompt = ""
+# 註：NotebookLM 的 Cinematic 電影風格目前只支援英文，繁中無法使用。
+video_style = "custom"
+# video_style = "custom" 時的視覺風格描述（越具體越一致）
+style_prompt = """Clean, modern tech-keynote slide design, consistent across every scene.
+Typography: one single clean sans-serif typeface for all text (like Noto Sans TC / PingFang TC), medium-bold headings, regular body text. Never use handwritten, brush, serif, decorative or mixed fonts. Text must be crisp, correctly written Traditional Chinese, never distorted.
+Layout: generous whitespace, one key idea per slide, a short heading plus at most 3 short bullet points, left-aligned, consistent margins and grid on every slide.
+Color: deep navy background (#0F172A) with white text and a single accent color (#38BDF8); no gradients or clutter.
+Visuals: minimal flat vector icons and simple diagrams (flowcharts, comparisons, timelines) that directly illustrate the narration; no photos, no cartoon characters, no stock-image collage."""
 # 語音格式（mode=audio）：deep_dive、brief、critique、debate
 audio_format = "deep_dive"
 # 語音長度（mode=audio）：short、default、long
@@ -49,11 +54,14 @@ category_id = "28"
 default_language = "zh-Hant"
 extra_tags = ["podcast"]
 # 說明欄，可用 {title}、{link}
-description_template = """本集由 AI 根據我的 Medium 文章《{title}》製作的語音導讀。
+# 可用 {summary}（NotebookLM 自動寫的內容摘要）、{title}、{link}
+description_template = """{summary}
 
-原文連結：{link}
+完整文章：{link}
 
 #podcast"""
+# 給 NotebookLM 寫影片說明摘要的指示
+summary_prompt = "請用繁體中文寫一段 YouTube 影片說明。先用 2 到 3 句話直接講這支影片的核心觀點，再列出 3 到 5 個重點（每點一行，以「・」開頭）。總長 150 到 300 字。直接寫內容本身，不要提到「文章」、「作者」、「Medium」、「AI 製作」或「本影片根據」，不要加引用編號或任何前言。"
 # 標題，可用 {title}
 title_template = "{title}｜Podcast"
 # 加入播放清單（填 playlist ID，留空不加）

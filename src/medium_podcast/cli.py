@@ -40,6 +40,9 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--title", help="指定影片用的文章標題（文章不在 RSS 裡又讀不到標題時用）")
     pr.add_argument("--dry-run", action="store_true")
     sub.add_parser("list", help="列出 RSS 裡的文章與處理狀態")
+    um = sub.add_parser("update-youtube", help="重新產生摘要，並更新已上傳影片的標題與說明")
+    um.add_argument("link", help="Medium 文章網址")
+    um.add_argument("--keep-summary", action="store_true", help="沿用之前產生的摘要")
     ya = sub.add_parser("youtube-auth", help="第一次授權 YouTube 上傳（會開瀏覽器）")
     ya.add_argument("--manual", action="store_true",
                     help="印出網址，讓你在其他裝置（例如手機）上授權，再貼回結果")
@@ -67,6 +70,9 @@ def _dispatch(args, cfg) -> int:
         return 0
     if args.cmd == "process":
         return 0 if Pipeline(cfg, dry_run=args.dry_run).process_link(args.link, force=args.force, title=args.title) or args.dry_run else 1
+    if args.cmd == "update-youtube":
+        Pipeline(cfg).refresh_youtube(args.link, new_summary=not args.keep_summary)
+        return 0
     if args.cmd == "list":
         pl = Pipeline(cfg, dry_run=True)
         for a in reversed(fetch_feed(cfg.medium.feed_url)):

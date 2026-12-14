@@ -110,6 +110,7 @@ tail -f data/pipeline.log           # 看紀錄
 | 通知「YouTube 授權已失效」 | `uv run medium-podcast youtube-auth` |
 | 某篇失敗 3 次被標記 failed | 修好後 `uv run medium-podcast process <網址>` 重試 |
 | 想處理已經不在 RSS 裡的舊文章 | `process <網址>` 會改讓 NotebookLM 直接讀網址；讀不到標題時加 `--title "標題"` |
+| 想更新已上傳影片的標題與說明 | `uv run medium-podcast update-youtube <網址>`（會重新請 NotebookLM 寫摘要） |
 | 想整篇重做（重新產生、重新上傳） | `uv run medium-podcast process <網址> --force` |
 | 影片都是私人 | 正常，見上方第 6 步 |
 

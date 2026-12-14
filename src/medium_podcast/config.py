@@ -45,7 +45,11 @@ class YouTubeConfig:
     category_id: str = "28"
     default_language: str = "zh-Hant"
     extra_tags: list[str] = field(default_factory=list)
-    description_template: str = "{title}\n\n{link}"
+    description_template: str = "{summary}\n\n{link}"
+    summary_prompt: str = (
+        "請用繁體中文寫一段 YouTube 影片說明，直接摘要內容重點，150 到 300 字，"
+        "不要提到文章、作者或 Medium，不要加引用編號。"
+    )
     title_template: str = "{title}"
     playlist_id: str = ""
 

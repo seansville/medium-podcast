@@ -169,6 +169,37 @@ class Pipeline:
                 video_path = video.audio_to_video(media_path, cover, work / "episode.mp4")
             self.state.update(a.guid, video_path=str(video_path))
 
+        summary = self._summary(a, rec)
         if not rec.get("youtube_id"):
-            vid = youtube.upload(Path(rec["video_path"]), a, self.cfg.youtube, self.token_path)
+            vid = youtube.upload(Path(rec["video_path"]), a, self.cfg.youtube, self.token_path,
+                                 summary=summary)
             self.state.update(a.guid, youtube_id=vid)
+
+    def _summary(self, a: Article, rec: dict, refresh: bool = False) -> str:
+        if "{summary}" not in self.cfg.youtube.description_template:
+            return ""
+        if rec.get("summary") and not refresh:
+            return rec["summary"]
+        try:
+            log.info("請 NotebookLM 寫影片說明摘要")
+            summary = asyncio.run(notebook.write_summary(rec["notebook_id"],
+                                                         self.cfg.youtube.summary_prompt))
+        except Exception as e:
+            # A missing summary should not block the upload.
+            log.warning("產生摘要失敗，改用文章開頭：%s", e)
+            summary = a.text[:300].strip()
+        self.state.update(a.guid, summary=summary)
+        return summary
+
+    def refresh_youtube(self, link: str, new_summary: bool = True) -> None:
+        """Regenerate the summary and rewrite an uploaded video's title/description."""
+        pid = post_id(link)
+        found = [(g, r) for g, r in self.state.data["articles"].items()
+                 if r.get("youtube_id") and pid and pid in {post_id(g), post_id(r.get("link", ""))}]
+        if not found:
+            raise RuntimeError("找不到這篇文章已上傳的影片紀錄")
+        guid, rec = found[0]
+        a = self.find_article(link, fetch_feed(self.cfg.medium.feed_url)) or Article(
+            guid=guid, title=rec["title"], link=rec["link"], published=None)
+        summary = self._summary(a, rec, refresh=new_summary)
+        youtube.update_metadata(rec["youtube_id"], a, self.cfg.youtube, self.token_path, summary)

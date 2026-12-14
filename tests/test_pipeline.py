@@ -63,20 +63,26 @@ def test_process_resumes_and_retries(cfg, monkeypatch):
         out.write_bytes(b"mp4")
         return out
 
-    def fake_upload(video, article, yt_cfg, token):
-        calls.append(("upload", video.name))
+    def fake_upload(video, article, yt_cfg, token, summary=""):
+        calls.append(("upload", video.name, summary))
         return "vid123"
+
+    async def fake_summary(nb_id, prompt):
+        calls.append("summary")
+        return "重點摘要"
 
     monkeypatch.setattr(pl.notebook, "create_notebook", fake_create)
     monkeypatch.setattr(pl.notebook, "generate_media", fake_generate)
     monkeypatch.setattr(pl.youtube, "upload", fake_upload)
+    monkeypatch.setattr(pl.notebook, "write_summary", fake_summary)
 
     p = pl.Pipeline(cfg)
     assert p.process(a) == 0
     rec = p.state.get(a.guid)
     assert rec["status"] == "pending" and rec["task_id"] == "task1"
     assert p.process(a) == 1  # resumes waiting on task1, no new notebook
-    assert calls == ["create", ("gen", None), ("gen", "task1"), ("upload", "notebooklm.mp4")]
+    assert calls == ["create", ("gen", None), ("gen", "task1"), "summary",
+                     ("upload", "notebooklm.mp4", "重點摘要")]
     assert p.state.get(a.guid)["status"] == "done"
     assert p.state.get(a.guid)["youtube_id"] == "vid123"
 
@@ -98,9 +104,11 @@ def test_gives_up_after_max_attempts(cfg, monkeypatch):
 
 def test_youtube_metadata(cfg):
     a = parse_feed(FIXTURE)[1]
-    body = build_metadata(a, cfg.youtube)
+    body = build_metadata(a, cfg.youtube, summary="這是摘要")
     assert body["snippet"]["title"] == "新文章：用 RAG 打造產品知識庫｜Podcast"
-    assert a.link in body["snippet"]["description"]
+    desc = body["snippet"]["description"]
+    assert desc.startswith("這是摘要") and a.link in desc
+    assert "Medium" not in desc
     assert body["status"]["privacyStatus"] == "private"
     assert body["snippet"]["tags"] == ["product", "ai", "podcast"]
 
@@ -128,3 +136,9 @@ def test_article_outside_feed_uses_title(monkeypatch):
     a = fetch_article_page("https://medium.com/@s/x-f44421acca5c?source=y", title="標題")
     assert a.guid == "https://medium.com/p/f44421acca5c"
     assert a.link == "https://medium.com/@s/x-f44421acca5c" and a.text == ""
+
+
+def test_clean_summary():
+    from medium_podcast.notebook import clean_summary
+    raw = "核心觀點是 **架構自癒** [1]。\n・重點一 [2, 3]\n\n\n\n・重點二[4-5]"
+    assert clean_summary(raw) == "核心觀點是 架構自癒。\n・重點一\n\n・重點二"

@@ -73,11 +73,13 @@ def load_credentials(token_path: Path) -> Credentials:
     return creds
 
 
-def build_metadata(article: Article, cfg: YouTubeConfig) -> dict:
+def build_metadata(article: Article, cfg: YouTubeConfig, summary: str = "") -> dict:
     title = cfg.title_template.format(title=article.title)
     # YouTube limits: title 100 chars, no angle brackets; description 5000 bytes.
     title = title.replace("<", "").replace(">", "")[:100]
-    description = cfg.description_template.format(title=article.title, link=article.link)
+    description = cfg.description_template.format(
+        title=article.title, link=article.link, summary=summary
+    ).strip()
     description = description.replace("<", "").replace(">", "")
     while len(description.encode("utf-8")) > 5000:
         description = description[:-50]
@@ -102,10 +104,11 @@ def build_metadata(article: Article, cfg: YouTubeConfig) -> dict:
     }
 
 
-def upload(video: Path, article: Article, cfg: YouTubeConfig, token_path: Path) -> str:
+def upload(video: Path, article: Article, cfg: YouTubeConfig, token_path: Path,
+           summary: str = "") -> str:
     creds = load_credentials(token_path)
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
-    body = build_metadata(article, cfg)
+    body = build_metadata(article, cfg, summary)
     media = MediaFileUpload(str(video), mimetype="video/mp4", chunksize=16 * 1024 * 1024, resumable=True)
     req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
     response = None
@@ -125,3 +128,13 @@ def upload(video: Path, article: Article, cfg: YouTubeConfig, token_path: Path) 
         except HttpError as e:
             log.warning("加入播放清單失敗（影片已上傳）：%s", e)
     return video_id
+
+
+def update_metadata(video_id: str, article: Article, cfg: YouTubeConfig, token_path: Path,
+                    summary: str = "") -> None:
+    """Rewrite title, description and tags of an already uploaded video."""
+    creds = load_credentials(token_path)
+    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    snippet = build_metadata(article, cfg, summary)["snippet"]
+    yt.videos().update(part="snippet", body={"id": video_id, "snippet": snippet}).execute()
+    log.info("已更新 YouTube 影片資訊：https://youtu.be/%s", video_id)
