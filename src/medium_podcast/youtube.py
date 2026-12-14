@@ -138,3 +138,18 @@ def update_metadata(video_id: str, article: Article, cfg: YouTubeConfig, token_p
     snippet = build_metadata(article, cfg, summary)["snippet"]
     yt.videos().update(part="snippet", body={"id": video_id, "snippet": snippet}).execute()
     log.info("已更新 YouTube 影片資訊：https://youtu.be/%s", video_id)
+
+
+def set_thumbnail(video_id: str, image: Path, token_path: Path) -> bool:
+    """Upload a custom thumbnail. Returns False (with a log hint) if YouTube refuses."""
+    creds = load_credentials(token_path)
+    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    try:
+        yt.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(image), mimetype="image/jpeg")).execute()
+    except HttpError as e:
+        if e.resp.status == 403:
+            log.warning("YouTube 拒絕自訂縮圖：頻道需先完成電話驗證（https://www.youtube.com/verify）。縮圖檔在 %s", image)
+            return False
+        raise
+    log.info("已上傳縮圖")
+    return True

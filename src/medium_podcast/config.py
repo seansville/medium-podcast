@@ -55,6 +55,17 @@ class YouTubeConfig:
 
 
 @dataclass
+class ThumbnailConfig:
+    enabled: bool = True
+    tag: str = "PODCAST"
+    font_path: str = ""
+    background_color: str = "#0B1220"
+    accent_color: str = "#FACC15"
+    use_video_frame: bool = True
+    hook_prompt: str = ""
+
+
+@dataclass
 class AppConfig:
     data_dir: str = "data"
     skip_existing_on_first_run: bool = True
@@ -69,6 +80,7 @@ class Config:
     youtube: YouTubeConfig
     app: AppConfig
     base_dir: Path
+    thumbnail: ThumbnailConfig = field(default_factory=ThumbnailConfig)
 
     def path(self, value: str) -> Path:
         """Resolve a config path relative to the config file's folder."""
@@ -99,5 +111,6 @@ def load_config(path: str | Path) -> Config:
         video=VideoConfig(**raw.get("video", {})),
         youtube=yt,
         app=AppConfig(**raw.get("app", {})),
+        thumbnail=ThumbnailConfig(**raw.get("thumbnail", {})),
         base_dir=path.parent,
     )

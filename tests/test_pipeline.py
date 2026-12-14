@@ -16,6 +16,7 @@ def cfg(tmp_path):
     text = EXAMPLE.read_text("utf-8").replace("YOUR_MEDIUM_USERNAME", "sean")
     text = text.replace('data_dir = "data"', f'data_dir = "{tmp_path / "data"}"')
     text = text.replace("notify = true", "notify = false")
+    text = text.replace("[thumbnail]\n# 自動產生", "[thumbnail]\nenabled = false\n# 自動產生").replace("\nenabled = true\n", "\n")
     p = tmp_path / "config.toml"
     p.write_text(text, "utf-8")
     return load_config(p)

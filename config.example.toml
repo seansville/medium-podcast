@@ -67,6 +67,20 @@ title_template = "{title}｜Podcast"
 # 加入播放清單（填 playlist ID，留空不加）
 playlist_id = ""
 
+[thumbnail]
+# 自動產生 YouTube 縮圖（需要頻道完成電話驗證才能上傳自訂縮圖）
+enabled = true
+# 左上角小標籤
+tag = "PODCAST"
+# 字型留空會自動下載 Noto Sans TC（免費開源）
+font_path = ""
+background_color = "#0B1220"
+accent_color = "#FACC15"
+# 是否用影片畫面（模糊、壓暗）當背景
+use_video_frame = true
+# 給 NotebookLM 想縮圖文字的指示；留空使用內建版本
+hook_prompt = ""
+
 [app]
 # 工作資料（狀態、音檔、影片、log）存放位置
 data_dir = "data"

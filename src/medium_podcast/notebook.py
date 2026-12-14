@@ -142,3 +142,9 @@ async def write_summary(notebook_id: str, prompt: str) -> str:
     if not summary:
         raise RuntimeError("NotebookLM 沒有回傳摘要內容")
     return summary
+
+
+async def ask(notebook_id: str, prompt: str) -> str:
+    async with NotebookLMClient.from_storage() as client:
+        result = await client.chat.ask(notebook_id, prompt)
+    return result.answer or ""

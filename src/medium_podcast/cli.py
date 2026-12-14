@@ -42,7 +42,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list", help="列出 RSS 裡的文章與處理狀態")
     um = sub.add_parser("update-youtube", help="重新產生摘要，並更新已上傳影片的標題與說明")
     um.add_argument("link", help="Medium 文章網址")
-    um.add_argument("--keep-summary", action="store_true", help="沿用之前產生的摘要")
+    um.add_argument("--keep-summary", action="store_true", help="沿用之前產生的摘要與縮圖文字")
+    th = sub.add_parser("thumbnail", help="只產生縮圖並打開預覽（不上傳）")
+    th.add_argument("link", help="Medium 文章網址")
+    th.add_argument("--new", action="store_true", help="重新請 NotebookLM 想縮圖文字")
     ya = sub.add_parser("youtube-auth", help="第一次授權 YouTube 上傳（會開瀏覽器）")
     ya.add_argument("--manual", action="store_true",
                     help="印出網址，讓你在其他裝置（例如手機）上授權，再貼回結果")
@@ -75,6 +78,13 @@ def _dispatch(args, cfg) -> int:
         return 0 if Pipeline(cfg, dry_run=args.dry_run).process_link(args.link, force=args.force, title=args.title) or args.dry_run else 1
     if args.cmd == "update-youtube":
         Pipeline(cfg).refresh_youtube(args.link, new_summary=not args.keep_summary)
+        return 0
+    if args.cmd == "thumbnail":
+        out = Pipeline(cfg).preview_thumbnail(args.link, refresh=args.new)
+        print("縮圖：", out)
+        if sys.platform == "darwin":
+            import subprocess
+            subprocess.run(["open", str(out)], check=False)
         return 0
     if args.cmd == "list":
         pl = Pipeline(cfg, dry_run=True)

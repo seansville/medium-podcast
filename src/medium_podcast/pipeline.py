@@ -8,7 +8,7 @@ import re
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import notebook, video, youtube
+from . import notebook, thumbnail, video, youtube
 from .config import Config
 from .feed import Article, clean_link, fetch_article_page, fetch_feed, matches_tags, post_id
 from .notify import notify
@@ -175,6 +175,34 @@ class Pipeline:
                                  summary=summary)
             self.state.update(a.guid, youtube_id=vid)
 
+        if self.cfg.thumbnail.enabled and not rec.get("thumbnail_set"):
+            try:
+                img = self.make_thumbnail(a, rec, work)
+                if youtube.set_thumbnail(rec["youtube_id"], img, self.token_path):
+                    self.state.update(a.guid, thumbnail_set=True)
+            except Exception as e:  # a thumbnail must never fail the episode
+                log.warning("縮圖處理失敗（影片已上傳）：%s", e)
+
+    def make_thumbnail(self, a: Article, rec: dict, work: Path, refresh: bool = False) -> Path:
+        tcfg = self.cfg.thumbnail
+        if refresh or not rec.get("thumbnail_text"):
+            try:
+                answer = asyncio.run(notebook.ask(rec["notebook_id"], tcfg.hook_prompt or thumbnail.HOOK_PROMPT))
+            except Exception as e:
+                log.warning("產生縮圖文字失敗，改用標題：%s", e)
+                answer = ""
+            t = thumbnail.parse_hook(answer, a.title)
+            self.state.update(a.guid, thumbnail_text={"hook": t.hook, "highlight": t.highlight, "sub": t.sub})
+        t = thumbnail.ThumbnailText(**rec["thumbnail_text"])
+        frame = None
+        if tcfg.use_video_frame and rec.get("video_path"):
+            frame = thumbnail.video_frame(Path(rec["video_path"]), work / "frame.png")
+        font = thumbnail.ensure_font(tcfg.font_path, self.cfg.data_dir / "fonts")
+        out = thumbnail.render(t, work / "thumbnail.jpg", font, frame, tag=tcfg.tag,
+                               bg=tcfg.background_color, accent=tcfg.accent_color)
+        log.info("縮圖：%s（%s）", out, t.hook)
+        return out
+
     def _summary(self, a: Article, rec: dict, refresh: bool = False) -> str:
         if "{summary}" not in self.cfg.youtube.description_template:
             return ""
@@ -203,3 +231,20 @@ class Pipeline:
             guid=guid, title=rec["title"], link=rec["link"], published=None)
         summary = self._summary(a, rec, refresh=new_summary)
         youtube.update_metadata(rec["youtube_id"], a, self.cfg.youtube, self.token_path, summary)
+        if self.cfg.thumbnail.enabled:
+            img = self.make_thumbnail(a, rec, self._workdir(a, guid), refresh=new_summary)
+            if youtube.set_thumbnail(rec["youtube_id"], img, self.token_path):
+                self.state.update(guid, thumbnail_set=True)
+
+    def _workdir(self, a: Article, guid: str) -> Path:
+        return self.cfg.data_dir / "episodes" / slug(a)
+
+    def preview_thumbnail(self, link: str, refresh: bool = False) -> Path:
+        pid = post_id(link)
+        found = [(g, r) for g, r in self.state.data["articles"].items()
+                 if r.get("notebook_id") and pid and pid in {post_id(g), post_id(r.get("link", ""))}]
+        if not found:
+            raise RuntimeError("這篇還沒建立過 NotebookLM 筆記本，請先用 process 處理")
+        guid, rec = found[0]
+        a = Article(guid=guid, title=rec["title"], link=rec["link"], published=None)
+        return self.make_thumbnail(a, rec, self._workdir(a, guid), refresh=refresh)
