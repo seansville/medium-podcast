@@ -39,7 +39,9 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--force", action="store_true", help="全部重做，包括重新產生與重新上傳")
     pr.add_argument("--dry-run", action="store_true")
     sub.add_parser("list", help="列出 RSS 裡的文章與處理狀態")
-    sub.add_parser("youtube-auth", help="第一次授權 YouTube 上傳（會開瀏覽器）")
+    ya = sub.add_parser("youtube-auth", help="第一次授權 YouTube 上傳（會開瀏覽器）")
+    ya.add_argument("--manual", action="store_true",
+                    help="印出網址，讓你在其他裝置（例如手機）上授權，再貼回結果")
     sub.add_parser("doctor", help="檢查環境設定")
     args = p.parse_args(argv)
 
@@ -62,7 +64,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "youtube-auth":
         from .youtube import authorize
-        authorize(cfg.path(cfg.youtube.client_secret_file), cfg.data_dir / "youtube_token.json")
+        authorize(cfg.path(cfg.youtube.client_secret_file), cfg.data_dir / "youtube_token.json",
+                  manual=args.manual)
         print("YouTube 授權完成，token 存在", cfg.data_dir / "youtube_token.json")
         return 0
     if args.cmd == "doctor":

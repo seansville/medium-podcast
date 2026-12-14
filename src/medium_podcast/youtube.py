@@ -18,16 +18,41 @@ log = logging.getLogger(__name__)
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube"]
 
 
-def authorize(client_secret: Path, token_path: Path) -> Credentials:
-    """One-time browser login; stores a refresh token for later unattended runs."""
+def authorize(client_secret: Path, token_path: Path, manual: bool = False) -> Credentials:
+    """One-time browser login; stores a refresh token for later unattended runs.
+
+    manual=True: print the URL so it can be opened on any device (e.g. a phone),
+    then paste back the address the browser lands on after consent.
+    """
     if not client_secret.exists():
         raise FileNotFoundError(f"找不到 OAuth 用戶端檔案：{client_secret}")
     flow = InstalledAppFlow.from_client_secrets_file(str(client_secret), SCOPES)
-    creds = flow.run_local_server(port=0, prompt="consent", access_type="offline")
+    if manual:
+        creds = _manual_flow(flow)
+    else:
+        creds = flow.run_local_server(port=0, prompt="consent", access_type="offline")
     token_path.parent.mkdir(parents=True, exist_ok=True)
     token_path.write_text(creds.to_json(), "utf-8")
     token_path.chmod(0o600)
     return creds
+
+
+def _manual_flow(flow: InstalledAppFlow) -> Credentials:
+    import os
+
+    # The redirect target is plain-http localhost, which oauthlib rejects by default.
+    os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
+    flow.redirect_uri = "http://localhost:8765/"
+    url, _ = flow.authorization_url(prompt="consent", access_type="offline")
+    print("\n1. 用任何裝置的瀏覽器（例如手機）打開這個網址並完成授權：\n")
+    print(url)
+    print("\n2. 授權完成後瀏覽器會跳到一個打不開的 localhost 頁面，這是正常的。")
+    print("   把那一頁網址列的完整網址（http://localhost:8765/?state=...&code=...）貼到這裡：\n")
+    response = input("> ").strip()
+    if "code=" not in response:
+        raise RuntimeError("貼上的網址裡沒有 code=，請重新執行一次")
+    flow.fetch_token(authorization_response=response)
+    return flow.credentials
 
 
 def load_credentials(token_path: Path) -> Credentials:

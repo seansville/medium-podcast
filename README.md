@@ -106,6 +106,7 @@ tail -f data/pipeline.log           # 看紀錄
 | 狀況 | 處理方式 |
 |---|---|
 | 通知「NotebookLM 登入」失敗 | `uv run notebooklm login` 重新登入 |
+| `youtube-auth` 登入後出現 Google 400 錯誤 | 改用 `uv run medium-podcast youtube-auth --manual`，在手機或其他網路上打開網址授權，再把跳轉後的 localhost 網址貼回終端機 |
 | 通知「YouTube 授權已失效」 | `uv run medium-podcast youtube-auth` |
 | 某篇失敗 3 次被標記 failed | 修好後 `uv run medium-podcast process <網址>` 重試 |
 | 想整篇重做（重新產生、重新上傳） | `uv run medium-podcast process <網址> --force` |
