@@ -27,3 +27,12 @@ def test_tag_filter():
     assert matches_tags(arts[1], [])
     assert matches_tags(arts[1], ["Product"])
     assert not matches_tags(arts[0], ["product"])
+
+
+def test_post_id_matches_encoded_and_guid():
+    from medium_podcast.feed import post_id
+    enc = "https://medium.com/@seansville/%E7%94%A8-rag-%E6%89%93%E9%80%A0-f44421acca5c?source=user"
+    assert post_id(enc) == "f44421acca5c"
+    assert post_id("https://medium.com/p/f44421acca5c") == "f44421acca5c"
+    assert post_id("https://seansville.medium.com/用-rag-f44421acca5c/") == "f44421acca5c"
+    assert post_id("https://medium.com/@seansville") is None

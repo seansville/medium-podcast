@@ -114,3 +114,17 @@ def test_audio_mode_builds_video(cfg, tmp_path):
                     "-c:a", "aac", str(audio)], check=True)
     out = video.audio_to_video(audio, cover, tmp_path / "e.mp4")
     assert out.stat().st_size > 0
+
+
+def test_find_article_by_post_id():
+    arts = parse_feed(FIXTURE)
+    hit = pl.Pipeline.find_article("https://seansville.medium.com/%E6%96%B0-1a2b3c4d5e6f?x=1", arts)
+    assert hit is arts[1]
+    assert pl.Pipeline.find_article("https://medium.com/@sean/other-999999999999", arts) is None
+
+
+def test_article_outside_feed_uses_title(monkeypatch):
+    from medium_podcast.feed import fetch_article_page
+    a = fetch_article_page("https://medium.com/@s/x-f44421acca5c?source=y", title="標題")
+    assert a.guid == "https://medium.com/p/f44421acca5c"
+    assert a.link == "https://medium.com/@s/x-f44421acca5c" and a.text == ""

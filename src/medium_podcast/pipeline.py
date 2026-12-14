@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import notebook, video, youtube
 from .config import Config
-from .feed import Article, fetch_feed, matches_tags
+from .feed import Article, fetch_article_page, fetch_feed, matches_tags, post_id
 from .notify import notify
 from .state import State
 
@@ -88,14 +88,14 @@ class Pipeline:
                 ok += self.process(a)
             return ok
 
-    def process_link(self, link: str, force: bool = False) -> int:
+    def process_link(self, link: str, force: bool = False, title: str | None = None) -> int:
         with run_lock(self.cfg.data_dir):
-            articles = fetch_feed(self.cfg.medium.feed_url)
-            link = link.split("?")[0].rstrip("/")
-            match = [a for a in articles if a.link.rstrip("/") == link or a.guid == link]
-            if not match:
-                raise RuntimeError("在 RSS 裡找不到這篇文章（Medium RSS 只保留最近約 10 篇）")
-            a = match[0]
+            a = self.find_article(link, fetch_feed(self.cfg.medium.feed_url))
+            if a is None:
+                log.info("RSS 裡沒有這篇，改讓 NotebookLM 直接讀網址")
+                a = fetch_article_page(link, title)
+            elif title:
+                a.title = title
             rec = self.state.ensure(a.guid, title=a.title, link=a.link)
             if force or rec.get("status") in {"failed", "skipped"}:
                 rec.update(status="pending", attempts=0, error=None)
@@ -107,6 +107,17 @@ class Pipeline:
                 log.info("[dry-run] 會處理：%s", a.title)
                 return 0
             return self.process(a)
+
+    @staticmethod
+    def find_article(link: str, articles: list[Article]) -> Article | None:
+        pid = post_id(link)
+        clean = link.split("?")[0].rstrip("/")
+        for a in articles:
+            if pid and pid in {post_id(a.link), post_id(a.guid)}:
+                return a
+            if a.link.rstrip("/") == clean or a.guid == clean:
+                return a
+        return None
 
     def process(self, a: Article) -> int:
         rec = self.state.ensure(a.guid, title=a.title, link=a.link)

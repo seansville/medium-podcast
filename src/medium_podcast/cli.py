@@ -37,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     pr = sub.add_parser("process", help="手動處理（或重試）RSS 裡的某一篇文章")
     pr.add_argument("link", help="Medium 文章網址")
     pr.add_argument("--force", action="store_true", help="全部重做，包括重新產生與重新上傳")
+    pr.add_argument("--title", help="指定影片用的文章標題（文章不在 RSS 裡又讀不到標題時用）")
     pr.add_argument("--dry-run", action="store_true")
     sub.add_parser("list", help="列出 RSS 裡的文章與處理狀態")
     ya = sub.add_parser("youtube-auth", help="第一次授權 YouTube 上傳（會開瀏覽器）")
@@ -53,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         Pipeline(cfg, dry_run=args.dry_run).run(limit=args.limit)
         return 0
     if args.cmd == "process":
-        return 0 if Pipeline(cfg, dry_run=args.dry_run).process_link(args.link, force=args.force) or args.dry_run else 1
+        return 0 if Pipeline(cfg, dry_run=args.dry_run).process_link(args.link, force=args.force, title=args.title) or args.dry_run else 1
     if args.cmd == "list":
         pl = Pipeline(cfg, dry_run=True)
         for a in reversed(fetch_feed(cfg.medium.feed_url)):

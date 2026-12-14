@@ -95,6 +95,45 @@ def parse_feed_obj(parsed) -> list[Article]:
     return articles
 
 
+POST_ID_RE = re.compile(r"(?:^|[-/])([0-9a-f]{10,12})/?$")
+
+
+def post_id(url: str) -> str | None:
+    """Medium's post id: the trailing hex in /p/<id> or <slug>-<id>."""
+    from urllib.parse import unquote, urlsplit
+
+    path = unquote(urlsplit(url.strip()).path).rstrip("/")
+    m = POST_ID_RE.search(path)
+    return m.group(1) if m else None
+
+
+def fetch_article_page(url: str, title: str | None = None) -> Article:
+    """Build an Article for a post that is no longer in the RSS feed.
+
+    The body is left empty so NotebookLM reads the URL itself. The title comes
+    from the page's og:title when Medium serves it, else from the caller.
+    """
+    import urllib.request
+
+    url = url.split("?")[0].split("#")[0]
+    if not title:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                soup = BeautifulSoup(r.read(), "html.parser")
+            meta = soup.find("meta", property="og:title")
+            title = (meta.get("content") if meta else None) or (soup.title.string if soup.title else None)
+            if title:
+                title = re.sub(r"\s*[|｜]\s*(by .+?\s*[|｜]\s*)?Medium\s*$", "", title).strip()
+        except Exception:
+            title = None
+    if not title:
+        raise RuntimeError("這篇不在 RSS 裡，也讀不到網頁標題，請加上 --title \"文章標題\" 再試一次")
+    pid = post_id(url)
+    return Article(guid=f"https://medium.com/p/{pid}" if pid else url, title=title, link=url,
+                   published=None)
+
+
 def matches_tags(article: Article, include_tags: list[str]) -> bool:
     if not include_tags:
         return True

@@ -109,6 +109,7 @@ tail -f data/pipeline.log           # 看紀錄
 | `youtube-auth` 登入後出現 Google 400 錯誤 | 改用 `uv run medium-podcast youtube-auth --manual`，在手機或其他網路上打開網址授權，再把跳轉後的 localhost 網址貼回終端機 |
 | 通知「YouTube 授權已失效」 | `uv run medium-podcast youtube-auth` |
 | 某篇失敗 3 次被標記 failed | 修好後 `uv run medium-podcast process <網址>` 重試 |
+| 想處理已經不在 RSS 裡的舊文章 | `process <網址>` 會改讓 NotebookLM 直接讀網址；讀不到標題時加 `--title "標題"` |
 | 想整篇重做（重新產生、重新上傳） | `uv run medium-podcast process <網址> --force` |
 | 影片都是私人 | 正常，見上方第 6 步 |
 
