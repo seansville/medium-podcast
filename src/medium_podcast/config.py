@@ -31,6 +31,7 @@ class NotebookConfig:
 
 @dataclass
 class VideoConfig:
+    speed: float = 1.0
     cover_image: str = ""
     overlay_title: bool = True
     font_path: str = "/System/Library/Fonts/Hiragino Sans GB.ttc"
@@ -105,13 +106,16 @@ def load_config(path: str | Path) -> Config:
     yt = YouTubeConfig(**raw.get("youtube", {}))
     if yt.privacy_status not in {"private", "unlisted", "public"}:
         raise ValueError("youtube.privacy_status 只能是 private、unlisted 或 public")
+    vcfg = VideoConfig(**raw.get("video", {}))
+    if not 0.5 <= vcfg.speed <= 2.0:
+        raise ValueError("video.speed 要介於 0.5 到 2.0 之間")
     nb = NotebookConfig(**raw.get("notebooklm", {}))
     if nb.mode not in {"video", "audio"}:
         raise ValueError("notebooklm.mode 只能是 video 或 audio")
     return Config(
         medium=MediumConfig(**medium),
         notebooklm=nb,
-        video=VideoConfig(**raw.get("video", {})),
+        video=vcfg,
         youtube=yt,
         app=AppConfig(**raw.get("app", {})),
         thumbnail=ThumbnailConfig(**raw.get("thumbnail", {})),

@@ -74,3 +74,30 @@ def audio_to_video(audio: Path, cover: Path, out: Path) -> Path:
         raise RuntimeError("找不到 ffmpeg，請先執行：brew install ffmpeg")
     subprocess.run(ffmpeg_command(cover, audio, out), check=True)
     return out
+
+
+def _atempo(speed: float) -> str:
+    # atempo accepts 0.5–100 per filter; chain for anything below 0.5 (not expected).
+    return f"atempo={speed:.4f}"
+
+
+def speed_command(src: Path, out: Path, speed: float) -> list[str]:
+    """Slow down / speed up a video without changing voice pitch, keeping A/V in sync."""
+    return [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src),
+        "-filter_complex", f"[0:v]setpts=PTS/{speed:.4f}[v];[0:a]{_atempo(speed)}[a]",
+        "-map", "[v]", "-map", "[a]",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+        str(out),
+    ]
+
+
+def change_speed(src: Path, out: Path, speed: float) -> Path:
+    if abs(speed - 1.0) < 1e-3:
+        return src
+    if not shutil.which("ffmpeg"):
+        raise RuntimeError("調整語速需要 ffmpeg，請先執行：brew install ffmpeg")
+    log.info("調整播放速度為 %.2f 倍", speed)
+    subprocess.run(speed_command(src, out, speed), check=True)
+    return out

@@ -88,7 +88,8 @@ class Pipeline:
                 ok += self.process(a)
             return ok
 
-    def process_link(self, link: str, force: bool = False, title: str | None = None) -> int:
+    def process_link(self, link: str, force: bool = False, title: str | None = None,
+                     reupload: bool = False) -> int:
         with run_lock(self.cfg.data_dir):
             log.info("讀取 RSS：%s", self.cfg.medium.feed_url)
             a = self.find_article(link, fetch_feed(self.cfg.medium.feed_url))
@@ -98,10 +99,13 @@ class Pipeline:
             elif title:
                 a.title = title
             rec = self.state.ensure(a.guid, title=a.title, link=a.link)
-            if force or rec.get("status") in {"failed", "skipped"}:
+            if reupload:
+                for k in ("video_path", "youtube_id", "thumbnail_set"):
+                    rec.pop(k, None)
+            if force or reupload or rec.get("status") in {"failed", "skipped"}:
                 rec.update(status="pending", attempts=0, error=None)
                 if force:
-                    for k in ("notebook_id", "task_id", "media_path", "video_path", "youtube_id"):
+                    for k in ("notebook_id", "task_id", "media_path", "video_path", "youtube_id", "thumbnail_set"):
                         rec.pop(k, None)
             self.state.save()
             if self.dry_run:
@@ -166,7 +170,8 @@ class Pipeline:
             else:
                 cover_src = self.cfg.path(self.cfg.video.cover_image) if self.cfg.video.cover_image else None
                 cover = video.make_cover(a.title, self.cfg.video, work / "cover.png", cover_src)
-                video_path = video.audio_to_video(media_path, cover, work / "episode.mp4")
+                video_path = video.audio_to_video(media_path, cover, work / "raw.mp4")
+            video_path = video.change_speed(video_path, work / "episode.mp4", self.cfg.video.speed)
             self.state.update(a.guid, video_path=str(video_path))
 
         summary = self._summary(a, rec)

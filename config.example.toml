@@ -34,6 +34,9 @@ audio_length = "default"
 timeout_seconds = 3600
 
 [video]
+# 播放速度：1.0 = 原速，0.9 = 慢 10%（音調不變）。覺得 NotebookLM 講太快可以調低，建議 0.85–0.95
+speed = 0.9
+
 # 以下只在 notebooklm.mode = "audio" 時使用
 # 封面圖（建議 1920x1080 PNG/JPG）；留空會自動產生純色背景
 cover_image = ""

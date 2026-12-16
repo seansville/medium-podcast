@@ -127,6 +127,7 @@ tail -f data/pipeline.log           # 看紀錄
 | 想處理已經不在 RSS 裡的舊文章 | `process <網址>` 會改讓 NotebookLM 直接讀網址；讀不到標題時加 `--title "標題"` |
 | 想先看縮圖長怎樣 | `uv run medium-podcast thumbnail <網址>`（加 `--new` 換一組文字） |
 | 想更新已上傳影片的標題與說明 | `uv run medium-podcast update-youtube <網址>`（會重新請 NotebookLM 寫摘要） |
+| 覺得語速太快或太慢 | 改 `config.toml` 的 `video.speed`（例如 0.9），再用 `process <網址> --reupload` 沿用原本的影片重新轉檔上傳 |
 | 想整篇重做（重新產生、重新上傳） | `uv run medium-podcast process <網址> --force` |
 | 影片都是私人 | 正常，見上方第 6 步 |
 

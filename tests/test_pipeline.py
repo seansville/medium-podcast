@@ -49,6 +49,7 @@ def test_tag_filter_marks_skipped(cfg):
 def test_process_resumes_and_retries(cfg, monkeypatch):
     arts = parse_feed(FIXTURE)
     a = arts[1]
+    cfg.video.speed = 1.0  # fake media below is not a real mp4
     calls = []
 
     async def fake_create(article):
@@ -194,3 +195,19 @@ def test_thumbnail_uses_ai_scene_when_key_present(cfg, monkeypatch, tmp_path):
     assert made == {"scene": "A surprised engineer at a desk", "key": "k123", "model": cfg.thumbnail.image_model}
     assert rendered["scene_image"] == tmp_path / "ep" / "scene.png"
     assert rendered["t"].hook == "一句主張"
+
+
+def test_change_speed_keeps_sync(tmp_path):
+    import json
+    import subprocess
+    from medium_podcast import video
+    src = tmp_path / "in.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x180:d=3",
+                    "-f", "lavfi", "-i", "sine=d=3", "-shortest", "-c:v", "libx264", "-c:a", "aac", str(src)],
+                   check=True)
+    out = video.change_speed(src, tmp_path / "out.mp4", 0.75)
+    probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration",
+                                       "-of", "json", str(out)], capture_output=True, text=True).stdout)
+    durs = {s["codec_type"]: float(s["duration"]) for s in probe["streams"]}
+    assert abs(durs["video"] - 4.0) < 0.3 and abs(durs["audio"] - 4.0) < 0.3
+    assert video.change_speed(src, tmp_path / "x.mp4", 1.0) == src
