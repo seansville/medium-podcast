@@ -13,7 +13,7 @@
 
 ### 基本設定（男）
 
-> Photorealistic studio portrait of a fictional Taiwanese man in his early 50s, a seasoned, scholarly tech podcast host with the air of a calm, experienced mentor who has seen it all. Short salt-and-pepper hair, slightly tousled, light grey stubble, warm and attentive eyes with faint smile lines, thin metal-framed glasses, no hat. Wearing a navy quarter-zip pullover over a light blue Oxford shirt, practical and understated. Chest-up framing, body turned slightly to the left of the frame. Plain light grey seamless studio background, soft even studio lighting, no glare on the glasses, sharp focus, 4:5 portrait. He is an original character and must not resemble any real actor, celebrity or public figure. Expression: steady, reassuring half-smile, looking at the camera.
+> Photorealistic studio portrait of a fictional Taiwanese man in his late 30s, a seasoned, scholarly tech podcast host with the air of a calm, experienced mentor. Short dark hair, slightly tousled, with just a few grey strands at the temples, light stubble, warm and attentive eyes, thin metal-framed glasses, no hat. Wearing a navy quarter-zip pullover over a light blue Oxford shirt, practical and understated. Chest-up framing, body turned slightly to the left of the frame. Plain light grey seamless studio background, soft even studio lighting, no glare on the glasses, sharp focus, 4:5 portrait. He is an original character and must not resemble any real actor, celebrity or public figure. Expression: steady, reassuring half-smile, looking at the camera.
 
 ### 基本設定（女）
 
