@@ -8,7 +8,7 @@ import re
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import imagegen, notebook, thumbnail, video, youtube
+from . import imagegen, music_synth, notebook, thumbnail, video, youtube
 from .config import Config
 from .feed import Article, clean_link, fetch_article_page, fetch_feed, matches_tags, post_id
 from .notify import notify
@@ -171,7 +171,15 @@ class Pipeline:
                 cover_src = self.cfg.path(self.cfg.video.cover_image) if self.cfg.video.cover_image else None
                 cover = video.make_cover(a.title, self.cfg.video, work / "cover.png", cover_src)
                 video_path = video.audio_to_video(media_path, cover, work / "raw.mp4")
-            video_path = video.change_speed(video_path, work / "episode.mp4", self.cfg.video.speed)
+            mcfg = self.cfg.music
+            music = None
+            if mcfg.enabled:
+                music = video.pick_music(self.cfg.path(mcfg.folder), a.guid)
+                if music is None:
+                    bed = self.cfg.data_dir / "music" / f"{mcfg.style}.m4a"
+                    music = bed if bed.exists() else music_synth.write(mcfg.style, bed)
+            video_path = video.postprocess(video_path, work / "episode.mp4", self.cfg.video.speed,
+                                           music, mcfg.volume, mcfg.ducking)
             self.state.update(a.guid, video_path=str(video_path))
 
         summary = self._summary(a, rec)

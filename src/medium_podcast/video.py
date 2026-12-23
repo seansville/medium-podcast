@@ -76,28 +76,76 @@ def audio_to_video(audio: Path, cover: Path, out: Path) -> Path:
     return out
 
 
+MUSIC_EXTS = {".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg"}
+
+
+def pick_music(folder: Path, seed: str) -> Path | None:
+    """Rotate through the user's music files, stable per episode."""
+    if not folder.is_dir():
+        return None
+    files = sorted(p for p in folder.iterdir() if p.suffix.lower() in MUSIC_EXTS)
+    if not files:
+        return None
+    return files[sum(map(ord, seed)) % len(files)]
+
+
 def _atempo(speed: float) -> str:
-    # atempo accepts 0.5–100 per filter; chain for anything below 0.5 (not expected).
     return f"atempo={speed:.4f}"
 
 
-def speed_command(src: Path, out: Path, speed: float) -> list[str]:
-    """Slow down / speed up a video without changing voice pitch, keeping A/V in sync."""
-    return [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src),
-        "-filter_complex", f"[0:v]setpts=PTS/{speed:.4f}[v];[0:a]{_atempo(speed)}[a]",
-        "-map", "[v]", "-map", "[a]",
+def audio_channels(src: Path) -> int:
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                            "stream=channels", "-of", "csv=p=0", str(src)],
+                           capture_output=True, text=True, check=True)
+        return int(r.stdout.strip() or 2)
+    except Exception:
+        return 2
+
+
+def postprocess_command(src: Path, out: Path, speed: float = 1.0, music: Path | None = None,
+                        music_volume: float = 0.18, ducking: bool = True,
+                        voice_channels: int = 2) -> list[str]:
+    """Re-time the video (pitch kept) and lay a looping music bed under the narration."""
+    slow = abs(speed - 1.0) >= 1e-3
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src)]
+    graph = []
+    graph.append(f"[0:v]setpts=PTS/{speed:.4f}[v]" if slow else "[0:v]null[v]")
+    # Mono narration → both channels at full level (a plain upmix would drop it 3 dB).
+    to_stereo = "pan=stereo|c0=c0|c1=c0" if voice_channels == 1 else "aformat=channel_layouts=stereo"
+    graph.append(f"[0:a]{_atempo(speed) if slow else 'anull'},{to_stereo}[voice]")
+    if music:
+        cmd += ["-stream_loop", "-1", "-i", str(music)]
+        graph.append(f"[1:a]aformat=channel_layouts=stereo,volume={music_volume:.3f},afade=t=in:d=3[bed]")
+        if ducking:
+            # Music dips further while someone is speaking, comes back in pauses.
+            graph.append("[voice]asplit=2[vo][vkey]")
+            graph.append("[bed][vkey]sidechaincompress=threshold=0.05:ratio=3:attack=50:release=800[duck]")
+            graph.append("[vo][duck]amix=inputs=2:duration=first:normalize=0[a]")
+        else:
+            graph.append("[voice][bed]amix=inputs=2:duration=first:normalize=0[a]")
+    else:
+        graph.append("[voice]anull[a]")
+    return cmd + [
+        "-filter_complex", ";".join(graph),
+        "-map", "[v]", "-map", "[a]", "-shortest",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
         str(out),
     ]
 
 
-def change_speed(src: Path, out: Path, speed: float) -> Path:
-    if abs(speed - 1.0) < 1e-3:
+def postprocess(src: Path, out: Path, speed: float = 1.0, music: Path | None = None,
+                music_volume: float = 0.18, ducking: bool = True) -> Path:
+    if abs(speed - 1.0) < 1e-3 and not music:
         return src
     if not shutil.which("ffmpeg"):
-        raise RuntimeError("調整語速需要 ffmpeg，請先執行：brew install ffmpeg")
-    log.info("調整播放速度為 %.2f 倍", speed)
-    subprocess.run(speed_command(src, out, speed), check=True)
+        raise RuntimeError("調整語速或加背景音樂需要 ffmpeg，請先執行：brew install ffmpeg")
+    log.info("後製：速度 %.2f 倍，背景音樂 %s", speed, music.name if music else "無")
+    subprocess.run(postprocess_command(src, out, speed, music, music_volume, ducking,
+                                       audio_channels(src)), check=True)
     return out
+
+
+def change_speed(src: Path, out: Path, speed: float) -> Path:
+    return postprocess(src, out, speed)

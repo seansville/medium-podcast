@@ -7,3 +7,4 @@ client_secret*.json
 youtube_token.json
 *.log
 .env
+music/

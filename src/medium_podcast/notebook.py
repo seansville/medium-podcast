@@ -56,8 +56,21 @@ def _pick(table: dict, key: str, field: str):
         raise ValueError(f"notebooklm.{field} 不支援 {key!r}，可用：{', '.join(table)}") from None
 
 
+# Always appended to the generation instructions (even if config.toml has older ones),
+# so narration stays on the ideas instead of where they were published.
+CONTENT_ONLY_RULE = (
+    "重要：只講內容本身的觀點、論述與例子。不要提到 Medium、部落格、平台、網站、網址，"
+    "不要提到這是一篇文章或「作者說」，也不要提到讀者反應、熱烈討論、拍手、按讚、留言或人氣。"
+)
+
+
+def full_instructions(instructions: str) -> str:
+    return f"{instructions.strip()}\n\n{CONTENT_ONLY_RULE}".strip()
+
+
 def article_source_text(article: Article) -> str:
-    return f"# {article.title}\n\n原文：{article.link}\n\n{article.text}"
+    # Title and body only: no URL or platform name for NotebookLM to pick up.
+    return f"# {article.title}\n\n{article.text}"
 
 
 async def create_notebook(article: Article) -> tuple[str, str]:
@@ -72,7 +85,9 @@ async def create_notebook(article: Article) -> tuple[str, str]:
                 nb.id, article.title, article_source_text(article), wait=True
             )
         else:
-            log.info("RSS 內文太短，改用網址加入來源：%s", article.link)
+            # Last resort: NotebookLM reads the live page, which also carries Medium's
+            # chrome (claps, responses); CONTENT_ONLY_RULE keeps that out of the narration.
+            log.info("拿不到文章內文，改用網址加入來源：%s", article.link)
             src = await client.sources.add_url(nb.id, article.link, wait=True, wait_timeout=300)
         return nb.id, src.id
 
@@ -92,7 +107,7 @@ async def generate_media(notebook_id: str, cfg: NotebookConfig, out_path: Path, 
                 status = await arts.generate_video(
                     notebook_id,
                     language=cfg.language,
-                    instructions=cfg.instructions or None,
+                    instructions=full_instructions(cfg.instructions),
                     video_format=_pick(VIDEO_FORMATS, cfg.video_format, "video_format"),
                     video_style=_pick(VIDEO_STYLES, cfg.video_style, "video_style"),
                     style_prompt=cfg.style_prompt or None,
@@ -101,7 +116,7 @@ async def generate_media(notebook_id: str, cfg: NotebookConfig, out_path: Path, 
                 status = await arts.generate_audio(
                     notebook_id,
                     language=cfg.language,
-                    instructions=cfg.instructions or None,
+                    instructions=full_instructions(cfg.instructions),
                     audio_format=_pick(AUDIO_FORMATS, cfg.audio_format, "audio_format"),
                     audio_length=_pick(AUDIO_LENGTHS, cfg.audio_length, "audio_length"),
                 )

@@ -36,3 +36,25 @@ def test_post_id_matches_encoded_and_guid():
     assert post_id("https://medium.com/p/f44421acca5c") == "f44421acca5c"
     assert post_id("https://seansville.medium.com/用-rag-f44421acca5c/") == "f44421acca5c"
     assert post_id("https://medium.com/@seansville") is None
+
+
+def test_source_text_has_no_url_or_platform():
+    from medium_podcast.notebook import article_source_text, full_instructions
+    a = parse_feed(FIXTURE)[1]
+    src = article_source_text(a)
+    assert "medium.com" not in src and "Medium" not in src
+    assert src.startswith("# 新文章")
+    ins = full_instructions("講重點")
+    assert ins.startswith("講重點") and "不要提到 Medium" in ins
+
+
+def test_article_body_strips_page_chrome():
+    from bs4 import BeautifulSoup
+    from medium_podcast.feed import article_body_html, html_to_text
+    page = """<html><article><h1>標題</h1><div><span>Sean</span><span>Follow</span>
+    <span>5 min read</span></div><button>👏 1.2K</button><p>第一段重點內容。</p>
+    <h2>小節</h2><p>第二段。</p><footer>42 responses</footer></article></html>"""
+    text = html_to_text(article_body_html(BeautifulSoup(page, "html.parser")))
+    assert "第一段重點內容。" in text and "## 小節" in text
+    for junk in ("Follow", "min read", "1.2K", "responses", "標題"):
+        assert junk not in text

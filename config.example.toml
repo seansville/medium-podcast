@@ -14,7 +14,8 @@ mode = "video"
 # 語言代碼：zh_Hant（繁中）、zh_Hans（簡中）、en、ja ...
 language = "zh_Hant"
 # 給 AI 的指示，可自由修改
-instructions = "這是作者在 Medium 發表的產品與技術文章。請先講文章要解決的問題，再講核心觀點與實作細節，最後總結給觀眾的重點。"
+# （程式會自動再加上「不要提到 Medium、平台、讀者反應」等規則）
+instructions = "請先講這個主題要解決的問題，再講核心觀點與實作細節，最後總結給觀眾的重點。"
 # 影片格式（mode=video）：explainer（完整說明）、brief（精簡）
 video_format = "explainer"
 # 影片風格（mode=video）：auto、classic、whiteboard、watercolor、retro_print、heritage、paper_craft、anime、kawaii、custom
@@ -69,6 +70,22 @@ summary_prompt = "請用繁體中文寫一段 YouTube 影片說明。先用 2 �
 title_template = "{title}｜Podcast"
 # 加入播放清單（填 playlist ID，留空不加）
 playlist_id = ""
+
+[music]
+# 背景音樂
+enabled = true
+# 內建配樂風格（程式自己合成，無版權問題）：
+#   ambient = 氛圍鋪底（柔和和弦，適合思辨、反思類主題）
+#   lofi    = Lofi 輕節奏（電鋼琴和弦 + 慵懶鼓點）
+#   tech    = 科技感輕快（琶音 + 輕脈動，適合產品、技術類主題）
+style = "ambient"
+# 放你自己的音樂檔（mp3/m4a/wav），每集輪流使用。
+# 建議從 YouTube Studio →「音效庫」下載（可免費用在 YouTube，篩選「不需標示出處」最省事）。
+# 資料夾裡有音樂檔時優先使用；空的時候用上面的內建風格。
+folder = "music"
+# 音樂音量（0.05–0.3）；旁白說話時還會再自動壓低
+volume = 0.18
+ducking = true
 
 [thumbnail]
 # 自動產生 YouTube 縮圖（需要頻道完成電話驗證才能上傳自訂縮圖）

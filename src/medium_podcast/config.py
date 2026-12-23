@@ -56,6 +56,15 @@ class YouTubeConfig:
 
 
 @dataclass
+class MusicConfig:
+    enabled: bool = True
+    style: str = "ambient"
+    folder: str = "music"
+    volume: float = 0.18
+    ducking: bool = True
+
+
+@dataclass
 class ThumbnailConfig:
     enabled: bool = True
     tag: str = "PODCAST"
@@ -85,6 +94,7 @@ class Config:
     app: AppConfig
     base_dir: Path
     thumbnail: ThumbnailConfig = field(default_factory=ThumbnailConfig)
+    music: MusicConfig = field(default_factory=MusicConfig)
 
     def path(self, value: str) -> Path:
         """Resolve a config path relative to the config file's folder."""
@@ -109,6 +119,9 @@ def load_config(path: str | Path) -> Config:
     vcfg = VideoConfig(**raw.get("video", {}))
     if not 0.5 <= vcfg.speed <= 2.0:
         raise ValueError("video.speed 要介於 0.5 到 2.0 之間")
+    music_raw = raw.get("music", {})
+    if music_raw.get("style", "ambient") not in {"ambient", "lofi", "tech"}:
+        raise ValueError("music.style 只能是 ambient、lofi 或 tech")
     nb = NotebookConfig(**raw.get("notebooklm", {}))
     if nb.mode not in {"video", "audio"}:
         raise ValueError("notebooklm.mode 只能是 video 或 audio")
@@ -119,5 +132,6 @@ def load_config(path: str | Path) -> Config:
         youtube=yt,
         app=AppConfig(**raw.get("app", {})),
         thumbnail=ThumbnailConfig(**raw.get("thumbnail", {})),
+        music=MusicConfig(**raw.get("music", {})),
         base_dir=path.parent,
     )

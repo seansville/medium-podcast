@@ -57,7 +57,7 @@ def _manual_flow(flow: InstalledAppFlow) -> Credentials:
 
 def load_credentials(token_path: Path) -> Credentials:
     if not token_path.exists():
-        raise RuntimeError("尚未授權 YouTube，請先執行：medium-podcast youtube-auth")
+        raise RuntimeError("尚未授權 YouTube，請先執行：uv run medium-podcast youtube-auth --manual")
     creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
     if not creds.valid:
         if creds.expired and creds.refresh_token:
@@ -65,11 +65,11 @@ def load_credentials(token_path: Path) -> Credentials:
                 creds.refresh(Request())
             except Exception as e:  # refresh token revoked or expired
                 raise RuntimeError(
-                    "YouTube 授權已失效，請重新執行：medium-podcast youtube-auth"
+                    "YouTube 授權已失效，請重新執行：uv run medium-podcast youtube-auth --manual"
                 ) from e
             token_path.write_text(creds.to_json(), "utf-8")
         else:
-            raise RuntimeError("YouTube 授權無效，請重新執行：medium-podcast youtube-auth")
+            raise RuntimeError("YouTube 授權無效，請重新執行：uv run medium-podcast youtube-auth --manual")
     return creds
 
 

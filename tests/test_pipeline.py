@@ -50,6 +50,7 @@ def test_process_resumes_and_retries(cfg, monkeypatch):
     arts = parse_feed(FIXTURE)
     a = arts[1]
     cfg.video.speed = 1.0  # fake media below is not a real mp4
+    cfg.music.enabled = False
     calls = []
 
     async def fake_create(article):
@@ -134,7 +135,13 @@ def test_find_article_by_post_id():
 
 
 def test_article_outside_feed_uses_title(monkeypatch):
+    import urllib.request
     from medium_podcast.feed import fetch_article_page
+
+    def offline(*a, **k):
+        raise OSError("offline")
+
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
     a = fetch_article_page("https://medium.com/@s/x-f44421acca5c?source=y", title="標題")
     assert a.guid == "https://medium.com/p/f44421acca5c"
     assert a.link == "https://medium.com/@s/x-f44421acca5c" and a.text == ""
@@ -211,3 +218,31 @@ def test_change_speed_keeps_sync(tmp_path):
     durs = {s["codec_type"]: float(s["duration"]) for s in probe["streams"]}
     assert abs(durs["video"] - 4.0) < 0.3 and abs(durs["audio"] - 4.0) < 0.3
     assert video.change_speed(src, tmp_path / "x.mp4", 1.0) == src
+
+
+def test_postprocess_with_music_and_speed(tmp_path):
+    import json
+    import subprocess
+    from medium_podcast import video
+    src = tmp_path / "in.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x180:d=4",
+                    "-f", "lavfi", "-i", "sine=frequency=300:d=4", "-shortest", "-c:v", "libx264",
+                    "-c:a", "aac", str(src)], check=True)
+    from medium_podcast import music_synth
+    pad = music_synth.write("lofi", tmp_path / "pad.m4a")
+    assert pad.stat().st_size > 10_000
+    out = video.postprocess(src, tmp_path / "out.mp4", 0.8, pad, 0.12, True)
+    probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration",
+                                       "-of", "json", str(out)], capture_output=True, text=True).stdout)
+    durs = {s["codec_type"]: float(s["duration"]) for s in probe["streams"]}
+    assert abs(durs["video"] - 5.0) < 0.3 and abs(durs["audio"] - 5.0) < 0.3
+
+
+def test_pick_music_rotates(tmp_path):
+    from medium_podcast import video
+    assert video.pick_music(tmp_path / "none", "x") is None
+    (tmp_path / "a.mp3").write_bytes(b"")
+    (tmp_path / "b.m4a").write_bytes(b"")
+    (tmp_path / "notes.txt").write_text("")
+    picks = {video.pick_music(tmp_path, s).name for s in ("g1", "g2", "g3", "g4")}
+    assert picks <= {"a.mp3", "b.m4a"}

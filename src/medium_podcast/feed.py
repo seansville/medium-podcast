@@ -124,22 +124,45 @@ def fetch_article_page(url: str, title: str | None = None) -> Article:
     import urllib.request
 
     url = clean_link(url).split("?")[0].split("#")[0]
-    if not title:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                soup = BeautifulSoup(r.read(), "html.parser")
+    body_html = ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            soup = BeautifulSoup(r.read(), "html.parser")
+        if not title:
             meta = soup.find("meta", property="og:title")
             title = (meta.get("content") if meta else None) or (soup.title.string if soup.title else None)
             if title:
                 title = re.sub(r"\s*[|｜]\s*(by .+?\s*[|｜]\s*)?Medium\s*$", "", title).strip()
-        except Exception:
-            title = None
+        body_html = article_body_html(soup)
+    except Exception:
+        pass
     if not title:
         raise RuntimeError("這篇不在 RSS 裡，也讀不到網頁標題，請加上 --title \"文章標題\" 再試一次")
     pid = post_id(url)
     return Article(guid=f"https://medium.com/p/{pid}" if pid else url, title=title, link=url,
-                   published=None)
+                   published=None, html=body_html)
+
+
+_CHROME_RE = re.compile(r"^(Follow|Listen|Share|Sign up|Sign in|Member-only story|\d+\s*min read|·)$", re.I)
+
+
+def article_body_html(soup: BeautifulSoup) -> str:
+    """The post body from a Medium page, without byline, claps or responses."""
+    art = soup.find("article")
+    if not art:
+        return ""
+    for el in art.find_all(["header", "footer", "button", "nav", "svg", "img"]):
+        el.decompose()
+    for el in art.find_all(["p", "span", "div"]):
+        if el.find(["p", "h1", "h2", "h3", "li", "pre"]):
+            continue
+        if _CHROME_RE.match(el.get_text(" ", strip=True) or "·"):
+            el.decompose()
+    h1 = art.find("h1")
+    if h1:
+        h1.decompose()  # title is added separately
+    return str(art)
 
 
 def matches_tags(article: Article, include_tags: list[str]) -> bool:
