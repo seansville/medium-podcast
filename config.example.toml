@@ -93,7 +93,7 @@ enabled = true
 # studio = 左上兩行大字、右側主持人、左下字卡；simple = 純文字深色版
 layout = "studio"
 # 主持人去背圖資料夾：host/male/ 和 host/female/ 各放一組，
-# 檔名就是表情／手勢（例如 surprised.png、thinking.png），每集自動挑一張；沒有圖時用灰色剪影佔位
+# 檔名就是表情／手勢（例如 surprised.jpg、thinking.jpg），每集自動挑一張；沒有圖時用灰色剪影佔位
 host_folder = "host"
 # auto = 依旁白聲音判斷男女（兩種聲音都有時，用說話時間較長的那位）；也可固定 male 或 female
 host_gender = "auto"
@@ -105,7 +105,7 @@ background_color = "#0B1220"
 accent_color = "#FACC15"
 # 每集用 Gemini 生成主持人配合內容的畫面（動作、表情、道具、場景），約 US$0.07／張
 # 需要在專案資料夾的 .env 檔放 GEMINI_API_KEY=...（見 README）；沒有金鑰或失敗時自動改用免費版
-# host/male/ref.png、host/female/ref.png 若存在，會當作主持人長相的參考圖，讓每集是同一個人
+# host/male/ref.jpg、host/female/ref.jpg 若存在，會當作主持人長相的參考圖，讓每集是同一個人
 ai_scene = true
 # gemini-3.1-flash-image（品質較好，約 US$0.07/張）或 gemini-3.1-flash-lite-image（約 US$0.03/張）
 image_model = "gemini-3.1-flash-image"

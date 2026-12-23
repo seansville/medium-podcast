@@ -8,7 +8,7 @@
 1. 打開 [Gemini](https://gemini.google.com)，新開一個對話，先貼上「基本設定」那段。
 2. 第一張滿意之後，**在同一個對話裡**繼續貼下面的表情指令，一次一張，讓人物維持同一個長相。
 3. 每張下載後依照表格的檔名存檔：男生放 `host/male/`，女生放 `host/female/`。
-   例如 `host/male/surprised.png`。
+   例如 `host/male/surprised.jpg`。
 4. 背景不用自己去背，程式會自動處理（第一次需要執行 `uv sync --extra cutout`）。
 
 ### 基本設定（男）
@@ -23,11 +23,11 @@
 
 | 檔名 | 指令 |
 |---|---|
-| `smile.png` | （基本設定那張就是） |
-| `surprised.png` | Same person, same outfit, same background and lighting. Now a genuinely surprised expression: eyebrows raised, mouth slightly open, looking at the camera. |
-| `thinking.png` | Same person, same outfit, same background and lighting. Now thinking: one hand touching the chin, eyes looking up to the left. |
-| `pointing.png` | Same person, same outfit, same background and lighting. Now pointing with the index finger toward the left edge of the frame, confident expression, looking at the camera. |
-| `explain.png` | Same person, same outfit, same background and lighting. Now explaining: one open palm raised at chest height, facing toward the left of the frame, engaged expression. |
-| `serious.png` | Same person, same outfit, same background and lighting. Now serious and a little concerned: slight frown, direct eye contact, no smile. |
+| `smile.jpg` | （基本設定那張就是） |
+| `surprised.jpg` | Same person, same outfit, same background and lighting. Now a genuinely surprised expression: eyebrows raised, mouth slightly open, looking at the camera. |
+| `thinking.jpg` | Same person, same outfit, same background and lighting. Now thinking: one hand touching the chin, eyes looking up to the left. |
+| `pointing.jpg` | Same person, same outfit, same background and lighting. Now pointing with the index finger toward the left edge of the frame, confident expression, looking at the camera. |
+| `explain.jpg` | Same person, same outfit, same background and lighting. Now explaining: one open palm raised at chest height, facing toward the left of the frame, engaged expression. |
+| `serious.jpg` | Same person, same outfit, same background and lighting. Now serious and a little concerned: slight frown, direct eye contact, no smile. |
 
-檔名就是程式挑表情時用的名字。想加別的表情，取一個英文檔名放進去即可，例如 `laugh.png`。
+檔名就是程式挑表情時用的名字。想加別的表情，取一個英文檔名放進去即可，例如 `laugh.jpg`。

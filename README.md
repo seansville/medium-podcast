@@ -94,7 +94,7 @@ uv run medium-podcast doctor         # 全部 ✅ 就可以了
    touch .env && open -e .env
    # 內容：GEMINI_API_KEY=你的金鑰
    ```
-4. （建議）把在 Gemini App 選定的主持人照片存成 `host/male/ref.png`、`host/female/ref.png`，Gemini 會照這張的長相生成，每集都是同一個人。
+4. （建議）把在 Gemini App 選定的主持人照片存成 `host/male/ref.jpg`、`host/female/ref.jpg`，Gemini 會照這張的長相生成，每集都是同一個人。.jpg、.jpeg、.png 都可以，直接用 Gemini 下載的檔案改名即可。
 5. 確認 `config.toml` 的 `[thumbnail]` 裡是 `ai_scene = true`。
 
 ### 7.（選擇性）申請 YouTube API 審核，讓影片能直接公開

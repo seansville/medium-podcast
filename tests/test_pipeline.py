@@ -296,7 +296,7 @@ def test_studio_ai_scene_uses_reference_and_falls_back(cfg, monkeypatch, tmp_pat
     cfg.thumbnail.host_gender = "male"
     host = cfg.path(cfg.thumbnail.host_folder) / "male"
     host.mkdir(parents=True)
-    Image.new("RGB", (40, 50)).save(host / "ref.png")
+    Image.new("RGB", (40, 50)).save(host / "Ref.JPG", "JPEG")
     p = pl.Pipeline(cfg)
     rec = p.state.ensure(a.guid, title=a.title, link=a.link, notebook_id="nb1")
 
@@ -323,5 +323,5 @@ def test_studio_ai_scene_uses_reference_and_falls_back(cfg, monkeypatch, tmp_pat
     assert seen["scene"] is None and not calls
     (cfg.base_dir / ".env").write_text("GEMINI_API_KEY=k\n")
     p.make_thumbnail(a, rec, tmp_path / "ep")
-    assert calls == {"scene": "The host juggles glowing task cards", "gender": "male", "reference": "ref.png"}
+    assert calls == {"scene": "The host juggles glowing task cards", "gender": "male", "reference": "Ref.JPG"}
     assert seen["scene"] == tmp_path / "ep" / "scene.png"

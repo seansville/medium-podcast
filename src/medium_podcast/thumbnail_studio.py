@@ -76,7 +76,7 @@ def list_photos(folder: Path) -> list[Path]:
 
 
 def pick_photo(folder: Path, mood: str, seed: str) -> Path | None:
-    """Photo whose file name matches the mood (e.g. surprised.png), else a stable pick."""
+    """Photo whose file name matches the mood (e.g. surprised.jpg), else a stable pick."""
     photos = list_photos(folder)
     if not photos:
         return None
