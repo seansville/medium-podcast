@@ -264,7 +264,7 @@ class Pipeline:
             except Exception as e:
                 log.warning("主持人照片處理失敗，先用剪影：%s", e)
         font = thumbnail.ensure_font(tcfg.font_path, self.cfg.data_dir / "fonts")
-        out = thumbnail_studio.render(t, work / "thumbnail.jpg", font, person)
+        out = thumbnail_studio.render(t, work / "thumbnail.jpg", font, person, seed=a.guid)
         log.info("縮圖：%s（%s / %s，%s主持人：%s）", out, t.line1, t.line2,
                  "男" if gender == "male" else "女", photo.name if photo else "剪影")
         return out

@@ -283,7 +283,7 @@ def test_studio_thumbnail_picks_host_by_gender_and_mood(cfg, monkeypatch, tmp_pa
     monkeypatch.setattr(pl.notebook, "ask", fake_ask)
     monkeypatch.setattr(pl.thumbnail, "ensure_font", lambda fp, d: Path("font.ttf"))
     monkeypatch.setattr(pl.thumbnail_studio, "render",
-                        lambda t, out, font, person: seen.update(t=t, person=person) or out)
+                        lambda t, out, font, person, seed='': seen.update(t=t, person=person) or out)
     p.make_thumbnail(a, rec, tmp_path / "ep")
     assert "smile、surprised" in prompts[0]
     assert seen["t"].mood == "surprised" and seen["person"] is not None
