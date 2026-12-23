@@ -16,6 +16,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Background removal for host photos (downloads a ~170 MB model on first use)
+cutout = ["rembg[cpu]>=2.0.59"]
 
 [project.scripts]
 medium-podcast = "medium_podcast.cli:main"

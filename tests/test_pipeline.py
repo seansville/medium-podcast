@@ -174,6 +174,7 @@ def test_thumbnail_uses_ai_scene_when_key_present(cfg, monkeypatch, tmp_path):
     a = parse_feed(FIXTURE)[1]
     cfg.thumbnail.enabled = True
     cfg.thumbnail.ai_scene = True
+    cfg.thumbnail.layout = "simple"
     p = pl.Pipeline(cfg)
     rec = p.state.ensure(a.guid, title=a.title, link=a.link, notebook_id="nb1")
 
@@ -246,3 +247,43 @@ def test_pick_music_rotates(tmp_path):
     (tmp_path / "notes.txt").write_text("")
     picks = {video.pick_music(tmp_path, s).name for s in ("g1", "g2", "g3", "g4")}
     assert picks <= {"a.mp3", "b.m4a"}
+
+
+def test_voice_gender_from_pitch(tmp_path):
+    import subprocess
+    from medium_podcast import voice
+    for hz, want in ((120, "male"), (220, "female")):
+        f = tmp_path / f"{hz}.wav"
+        # buzzy harmonic tone, like voiced speech
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                        f"aevalsrc='0.3*sin(2*PI*{hz}*t)+0.2*sin(4*PI*{hz}*t)+0.1*sin(6*PI*{hz}*t)':d=3:s=16000",
+                        str(f)], check=True)
+        assert voice.guess_gender(f).gender == want
+
+
+def test_studio_thumbnail_picks_host_by_gender_and_mood(cfg, monkeypatch, tmp_path):
+    from PIL import Image
+    a = parse_feed(FIXTURE)[1]
+    cfg.thumbnail.host_gender = "male"
+    host = cfg.path(cfg.thumbnail.host_folder) / "male"
+    host.mkdir(parents=True)
+    for mood in ("smile", "surprised"):
+        im = Image.new("RGBA", (400, 600), (0, 0, 0, 0))
+        im.paste((200, 150, 120, 255), (100, 100, 300, 600))
+        im.save(host / f"{mood}.png")
+    p = pl.Pipeline(cfg)
+    rec = p.state.ensure(a.guid, title=a.title, link=a.link, notebook_id="nb1")
+    prompts = []
+
+    async def fake_ask(nb, prompt):
+        prompts.append(prompt)
+        return "LINE1: 主題\nLINE2: 主張句\nCARD: 例子____\nCHIP: 答案\nMOOD: surprised"
+
+    seen = {}
+    monkeypatch.setattr(pl.notebook, "ask", fake_ask)
+    monkeypatch.setattr(pl.thumbnail, "ensure_font", lambda fp, d: Path("font.ttf"))
+    monkeypatch.setattr(pl.thumbnail_studio, "render",
+                        lambda t, out, font, person: seen.update(t=t, person=person) or out)
+    p.make_thumbnail(a, rec, tmp_path / "ep")
+    assert "smile、surprised" in prompts[0]
+    assert seen["t"].mood == "surprised" and seen["person"] is not None

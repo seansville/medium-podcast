@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     th = sub.add_parser("thumbnail", help="只產生縮圖並打開預覽（不上傳）")
     th.add_argument("link", help="Medium 文章網址")
     th.add_argument("--new", action="store_true", help="重新請 NotebookLM 想縮圖文字")
+    th.add_argument("--gender", choices=["male", "female"], help="手動指定主持人男女（會記住這一集）")
     ya = sub.add_parser("youtube-auth", help="第一次授權 YouTube 上傳（會開瀏覽器）")
     ya.add_argument("--manual", action="store_true",
                     help="印出網址，讓你在其他裝置（例如手機）上授權，再貼回結果")
@@ -82,7 +83,7 @@ def _dispatch(args, cfg) -> int:
         Pipeline(cfg).refresh_youtube(args.link, new_summary=not args.keep_summary)
         return 0
     if args.cmd == "thumbnail":
-        out = Pipeline(cfg).preview_thumbnail(args.link, refresh=args.new)
+        out = Pipeline(cfg).preview_thumbnail(args.link, refresh=args.new, gender=args.gender)
         print("縮圖：", out)
         if sys.platform == "darwin":
             import subprocess

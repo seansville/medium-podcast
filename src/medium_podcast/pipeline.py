@@ -8,7 +8,7 @@ import re
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import imagegen, music_synth, notebook, thumbnail, video, youtube
+from . import imagegen, music_synth, voice, notebook, thumbnail, thumbnail_studio, video, youtube
 from .config import Config
 from .feed import Article, clean_link, fetch_article_page, fetch_feed, matches_tags, post_id
 from .notify import notify
@@ -196,7 +196,10 @@ class Pipeline:
             except Exception as e:  # a thumbnail must never fail the episode
                 log.warning("縮圖處理失敗（影片已上傳）：%s", e)
 
-    def make_thumbnail(self, a: Article, rec: dict, work: Path, refresh: bool = False) -> Path:
+    def make_thumbnail(self, a: Article, rec: dict, work: Path, refresh: bool = False,
+                       gender: str | None = None) -> Path:
+        if self.cfg.thumbnail.layout == "studio":
+            return self._studio_thumbnail(a, rec, work, refresh, gender)
         tcfg = self.cfg.thumbnail
         if refresh or not rec.get("thumbnail_text"):
             try:
@@ -218,6 +221,52 @@ class Pipeline:
                                bg=tcfg.background_color, accent=tcfg.accent_color,
                                scene_image=scene_img)
         log.info("縮圖：%s（%s）", out, t.hook)
+        return out
+
+    def _host_gender(self, a: Article, rec: dict, override: str | None = None) -> str:
+        choice = override or self.cfg.thumbnail.host_gender
+        if choice in {"male", "female"}:
+            return choice
+        if rec.get("host_gender"):
+            return rec["host_gender"]
+        src = rec.get("media_path") or rec.get("video_path")
+        try:
+            g = voice.guess_gender(Path(src)).gender if src and Path(src).exists() else "female"
+        except Exception as e:
+            log.warning("判斷旁白男女失敗，預設用女性主持人：%s", e)
+            g = "female"
+        self.state.update(a.guid, host_gender=g)
+        return g
+
+    def _studio_thumbnail(self, a: Article, rec: dict, work: Path, refresh: bool,
+                          gender: str | None = None) -> Path:
+        tcfg = self.cfg.thumbnail
+        gender = self._host_gender(a, rec, gender)
+        host_dir = self.cfg.path(tcfg.host_folder) / gender
+        photos = thumbnail_studio.list_photos(host_dir)
+        if refresh or not rec.get("studio_text"):
+            prompt = tcfg.hook_prompt or thumbnail_studio.PROMPT
+            if photos:
+                prompt += thumbnail_studio.MOOD_LINE.format(moods="、".join(p.stem for p in photos))
+            try:
+                answer = asyncio.run(notebook.ask(rec["notebook_id"], prompt))
+            except Exception as e:
+                log.warning("產生縮圖文字失敗，改用標題：%s", e)
+                answer = ""
+            t = thumbnail_studio.parse(answer, a.title)
+            self.state.update(a.guid, studio_text=vars(t))
+        t = thumbnail_studio.StudioText(**rec["studio_text"])
+        person = None
+        photo = thumbnail_studio.pick_photo(host_dir, t.mood, a.guid)
+        if photo:
+            try:
+                person = thumbnail_studio.cutout(photo)
+            except Exception as e:
+                log.warning("主持人照片處理失敗，先用剪影：%s", e)
+        font = thumbnail.ensure_font(tcfg.font_path, self.cfg.data_dir / "fonts")
+        out = thumbnail_studio.render(t, work / "thumbnail.jpg", font, person)
+        log.info("縮圖：%s（%s / %s，%s主持人：%s）", out, t.line1, t.line2,
+                 "男" if gender == "male" else "女", photo.name if photo else "剪影")
         return out
 
     def _scene_image(self, t, work: Path) -> Path | None:
@@ -274,7 +323,7 @@ class Pipeline:
     def _workdir(self, a: Article, guid: str) -> Path:
         return self.cfg.data_dir / "episodes" / slug(a)
 
-    def preview_thumbnail(self, link: str, refresh: bool = False) -> Path:
+    def preview_thumbnail(self, link: str, refresh: bool = False, gender: str | None = None) -> Path:
         pid = post_id(link)
         found = [(g, r) for g, r in self.state.data["articles"].items()
                  if r.get("notebook_id") and pid and pid in {post_id(g), post_id(r.get("link", ""))}]
@@ -282,4 +331,6 @@ class Pipeline:
             raise RuntimeError("這篇還沒建立過 NotebookLM 筆記本，請先用 process 處理")
         guid, rec = found[0]
         a = Article(guid=guid, title=rec["title"], link=rec["link"], published=None)
-        return self.make_thumbnail(a, rec, self._workdir(a, guid), refresh=refresh)
+        if gender:
+            self.state.update(guid, host_gender=gender)
+        return self.make_thumbnail(a, rec, self._workdir(a, guid), refresh=refresh, gender=gender)

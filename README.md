@@ -78,7 +78,12 @@ uv run medium-podcast youtube-auth   # 開瀏覽器，選你的 YouTube 頻道�
 uv run medium-podcast doctor         # 全部 ✅ 就可以了
 ```
 
-### 6.（選擇性，付費）AI 人物縮圖
+### 6. 縮圖主持人照片
+
+縮圖右側的虛構主持人是男、女各一組的照片，依旁白聲音自動挑選。產生方式見 [docs/host-prompts.md](docs/host-prompts.md)，只要做一次。
+放好照片後執行 `uv sync --extra cutout`，讓程式能自動去背。
+
+### 6b.（選擇性，付費）AI 情境背景縮圖
 
 預設不開啟。想要縮圖上有 AI 產生的人物情境圖時，把 `config.toml` 的 `thumbnail.ai_scene` 改成 `true`，並設定 Gemini 金鑰。每張約 US$0.07（約 NT$2），需要綁定付款方式。
 
@@ -125,7 +130,7 @@ tail -f data/pipeline.log           # 看紀錄
 | 通知「YouTube 授權已失效」 | `uv run medium-podcast youtube-auth --manual` |
 | 某篇失敗 3 次被標記 failed | 修好後 `uv run medium-podcast process <網址>` 重試 |
 | 想處理已經不在 RSS 裡的舊文章 | `process <網址>` 會改讓 NotebookLM 直接讀網址；讀不到標題時加 `--title "標題"` |
-| 想先看縮圖長怎樣 | `uv run medium-podcast thumbnail <網址>`（加 `--new` 換一組文字） |
+| 想先看縮圖長怎樣 | `uv run medium-podcast thumbnail <網址>`（加 `--new` 換一組文字，`--gender male` 或 `female` 指定主持人） |
 | 想更新已上傳影片的標題與說明 | `uv run medium-podcast update-youtube <網址>`（會重新請 NotebookLM 寫摘要） |
 | 覺得語速太快或太慢 | 改 `config.toml` 的 `video.speed`（例如 0.9），再用 `process <網址> --reupload` 沿用原本的影片重新轉檔上傳 |
 | 想換背景音樂 | 把 mp3/m4a 放進專案的 `music/` 資料夾（每集輪流）；建議用 YouTube Studio「音效庫」裡標示可免費使用的曲子。關掉：`[music] enabled = false` |

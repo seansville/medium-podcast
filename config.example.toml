@@ -78,7 +78,7 @@ enabled = true
 #   ambient = 氛圍鋪底（柔和和弦，適合思辨、反思類主題）
 #   lofi    = Lofi 輕節奏（電鋼琴和弦 + 慵懶鼓點）
 #   tech    = 科技感輕快（琶音 + 輕脈動，適合產品、技術類主題）
-style = "ambient"
+style = "lofi"
 # 放你自己的音樂檔（mp3/m4a/wav），每集輪流使用。
 # 建議從 YouTube Studio →「音效庫」下載（可免費用在 YouTube，篩選「不需標示出處」最省事）。
 # 資料夾裡有音樂檔時優先使用；空的時候用上面的內建風格。
@@ -90,6 +90,13 @@ ducking = true
 [thumbnail]
 # 自動產生 YouTube 縮圖（需要頻道完成電話驗證才能上傳自訂縮圖）
 enabled = true
+# studio = 左上兩行大字、右側主持人、左下字卡；simple = 純文字深色版
+layout = "studio"
+# 主持人去背圖資料夾：host/male/ 和 host/female/ 各放一組，
+# 檔名就是表情／手勢（例如 surprised.png、thinking.png），每集自動挑一張；沒有圖時用灰色剪影佔位
+host_folder = "host"
+# auto = 依旁白聲音判斷男女（兩種聲音都有時，用說話時間較長的那位）；也可固定 male 或 female
+host_gender = "auto"
 # 左上角小標籤
 tag = "PODCAST"
 # 字型留空會自動下載 Noto Sans TC（免費開源）

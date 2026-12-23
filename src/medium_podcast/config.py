@@ -58,7 +58,7 @@ class YouTubeConfig:
 @dataclass
 class MusicConfig:
     enabled: bool = True
-    style: str = "ambient"
+    style: str = "lofi"
     folder: str = "music"
     volume: float = 0.18
     ducking: bool = True
@@ -67,6 +67,9 @@ class MusicConfig:
 @dataclass
 class ThumbnailConfig:
     enabled: bool = True
+    layout: str = "studio"
+    host_folder: str = "host"
+    host_gender: str = "auto"
     tag: str = "PODCAST"
     font_path: str = ""
     background_color: str = "#0B1220"
@@ -120,7 +123,7 @@ def load_config(path: str | Path) -> Config:
     if not 0.5 <= vcfg.speed <= 2.0:
         raise ValueError("video.speed 要介於 0.5 到 2.0 之間")
     music_raw = raw.get("music", {})
-    if music_raw.get("style", "ambient") not in {"ambient", "lofi", "tech"}:
+    if music_raw.get("style", "lofi") not in {"ambient", "lofi", "tech"}:
         raise ValueError("music.style 只能是 ambient、lofi 或 tech")
     nb = NotebookConfig(**raw.get("notebooklm", {}))
     if nb.mode not in {"video", "audio"}:
