@@ -103,10 +103,9 @@ def cutout(photo: Path) -> Image.Image:
         return Image.open(cached).convert("RGBA")
     try:
         from rembg import remove
-    except ImportError as e:
-        raise RuntimeError(
-            "照片需要去背：請執行 uv sync --extra cutout，或先在 Mac 上用「預覽程式／照片」"
-            "的「拷貝主體」存成透明背景 PNG 再放進資料夾") from e
+    except ImportError:
+        # No background removal installed: show the photo in an arched frame instead.
+        return framed(img)
     log.info("照片去背中（只做一次）：%s", photo.name)
     out = remove(img.convert("RGB")).convert("RGBA")
     out.save(cached)
@@ -125,6 +124,21 @@ def placeholder_person(height: int = 690) -> Image.Image:
     d.rectangle([cx - int(head_r * 0.45), cy + head_r, cx + int(head_r * 0.45), cy + int(head_r * 1.6)], fill=col)
     d.ellipse([int(w * 0.02), int(height * 0.55), int(w * 0.98), int(height * 1.5)], fill=col)
     return img.filter(ImageFilter.GaussianBlur(1.5))
+
+
+def framed(img: Image.Image) -> Image.Image:
+    """Photo (with its own background) cropped to a portrait arch; works without rembg."""
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    tw = min(w, int(h * 0.78))
+    th = min(h, int(tw / 0.78))
+    left = (w - tw) // 2
+    top = max(0, min(int((h - th) * 0.25), h - th))  # keep the face, crop mostly from the bottom
+    rgb = rgb.crop((left, top, left + tw, top + th))
+    mask = Image.new("L", rgb.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw - 1, th + tw], radius=tw // 2, fill=255)
+    rgb.putalpha(mask)
+    return rgb
 
 
 def _grade(person: Image.Image) -> Image.Image:
