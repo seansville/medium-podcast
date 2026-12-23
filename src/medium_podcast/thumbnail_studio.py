@@ -304,7 +304,9 @@ def render(text: StudioText, out: Path, font_path: Path, person: Image.Image | N
     y = 70
     d.text((text_x0, y), text.line1, font=f1, fill=(255, 255, 255),
            stroke_width=3, stroke_fill=theme["base"])
-    y += int(f1.size * 1.2)
+    # Next line starts below the real glyph bottom (incl. stroke) plus a gap,
+    # so the tilted accent block never covers the first line.
+    y = d.textbbox((text_x0, y), text.line1, font=f1, stroke_width=3)[3] + 28
     if text.line2:
         f2 = _fit(text.line2, font_path, max_w - 40, 96, 52)
         tw = int(f2.getlength(text.line2))

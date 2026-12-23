@@ -271,7 +271,8 @@ class Pipeline:
         out = thumbnail_studio.render(t, work / "thumbnail.jpg", font, person, seed=a.guid, scene=scene)
         log.info("縮圖：%s（%s / %s，%s主持人：%s）", out, t.line1, t.line2,
                  "男" if gender == "male" else "女",
-                 "Gemini 生成" if scene else (photo.name if photo else "剪影"))
+                 "Gemini 生成" if scene else ("免費版，照片 " + photo.name if person is not None
+                                              else "免費版，灰色剪影"))
         return out
 
     def _host_scene(self, t, gender: str, photos: list[Path], seed: str, work: Path) -> Path | None:
@@ -282,7 +283,8 @@ class Pipeline:
             return out
         key = imagegen.load_api_key(self.cfg.base_dir / ".env")
         if not key:
-            log.warning("沒有 GEMINI_API_KEY，縮圖改用免費版（設定方式見 README）")
+            log.warning("⚠️ 這次封面沒有用到 Gemini，改用免費版。原因：找不到 GEMINI_API_KEY"
+                        "（請在 %s 加一行 GEMINI_API_KEY=…，見 README 6b）", self.cfg.base_dir / ".env")
             return None
         ref = next((p for p in photos if p.stem.lower() in {"ref", "reference", "smile"}),
                    photos[0] if photos else None)
@@ -292,7 +294,8 @@ class Pipeline:
                 scene, gender, out, key, tcfg.image_model, reference=ref,
                 host_left=thumbnail_studio.host_on_left(seed), accent_name=tcfg.accent_name)
         except Exception as e:
-            log.warning("Gemini 產生畫面失敗，改用免費版：%s", e)
+            log.warning("⚠️ 這次封面沒有用到 Gemini，改用免費版（剪影/照片）。原因：%s", _gemini_reason(e))
+            log.debug("Gemini 原始錯誤：%s", e)
             return None
 
     def _scene_image(self, t, work: Path) -> Path | None:
@@ -360,3 +363,20 @@ class Pipeline:
         if gender:
             self.state.update(guid, host_gender=gender)
         return self.make_thumbnail(a, rec, self._workdir(a, guid), refresh=refresh, gender=gender)
+
+
+def _gemini_reason(e: Exception) -> str:
+    """Short, actionable explanation of a Gemini image error."""
+    msg = str(e)
+    if "free_tier" in msg or ("429" in msg and "limit: 0" in msg):
+        return ("這個金鑰所屬的 Google 專案還沒開通付款，生圖模型沒有免費額度。"
+                "請到 https://aistudio.google.com/apikey 對該專案按「Set up billing」，"
+                "開通後幾分鐘再跑一次 thumbnail --new")
+    if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
+        return "超過 Gemini 用量上限，請稍後再試，或到 https://aistudio.google.com/rate-limit 查看"
+    if "API_KEY_INVALID" in msg or "API key not valid" in msg:
+        return "GEMINI_API_KEY 無效，請到 https://aistudio.google.com/apikey 重新複製金鑰到 .env"
+    if "403" in msg or "PERMISSION_DENIED" in msg:
+        return "金鑰沒有權限使用這個模型，請確認專案已開通 Gemini API 與付款"
+    return msg.splitlines()[0][:300]
+
