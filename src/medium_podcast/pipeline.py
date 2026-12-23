@@ -246,7 +246,9 @@ class Pipeline:
         photos = thumbnail_studio.list_photos(host_dir)
         if refresh or not rec.get("studio_text"):
             prompt = tcfg.hook_prompt or thumbnail_studio.PROMPT
-            if photos:
+            if tcfg.ai_scene:
+                prompt += thumbnail_studio.SCENE_LINE
+            elif photos:
                 prompt += thumbnail_studio.MOOD_LINE.format(moods="、".join(p.stem for p in photos))
             try:
                 answer = asyncio.run(notebook.ask(rec["notebook_id"], prompt))
@@ -255,19 +257,43 @@ class Pipeline:
                 answer = ""
             t = thumbnail_studio.parse(answer, a.title)
             self.state.update(a.guid, studio_text=vars(t))
+            (work / "scene.png").unlink(missing_ok=True)
         t = thumbnail_studio.StudioText(**rec["studio_text"])
+        scene = self._host_scene(t, gender, photos, a.guid, work) if tcfg.ai_scene else None
         person = None
-        photo = thumbnail_studio.pick_photo(host_dir, t.mood, a.guid)
+        photo = None if scene else thumbnail_studio.pick_photo(host_dir, t.mood, a.guid)
         if photo:
             try:
                 person = thumbnail_studio.cutout(photo)
             except Exception as e:
                 log.warning("主持人照片處理失敗，先用剪影：%s", e)
         font = thumbnail.ensure_font(tcfg.font_path, self.cfg.data_dir / "fonts")
-        out = thumbnail_studio.render(t, work / "thumbnail.jpg", font, person, seed=a.guid)
+        out = thumbnail_studio.render(t, work / "thumbnail.jpg", font, person, seed=a.guid, scene=scene)
         log.info("縮圖：%s（%s / %s，%s主持人：%s）", out, t.line1, t.line2,
-                 "男" if gender == "male" else "女", photo.name if photo else "剪影")
+                 "男" if gender == "male" else "女",
+                 "Gemini 生成" if scene else (photo.name if photo else "剪影"))
         return out
+
+    def _host_scene(self, t, gender: str, photos: list[Path], seed: str, work: Path) -> Path | None:
+        """Per-episode Gemini image of the host; None (→ free layout) without a key or on failure."""
+        tcfg = self.cfg.thumbnail
+        out = work / "scene.png"
+        if out.exists():
+            return out
+        key = imagegen.load_api_key(self.cfg.base_dir / ".env")
+        if not key:
+            log.warning("沒有 GEMINI_API_KEY，縮圖改用免費版（設定方式見 README）")
+            return None
+        ref = next((p for p in photos if p.stem.lower() in {"ref", "reference", "smile"}),
+                   photos[0] if photos else None)
+        scene = t.scene or f"The host reacts expressively to the idea: {t.line1} {t.line2}"
+        try:
+            return imagegen.generate_host_scene(
+                scene, gender, out, key, tcfg.image_model, reference=ref,
+                host_left=thumbnail_studio.host_on_left(seed), accent_name=tcfg.accent_name)
+        except Exception as e:
+            log.warning("Gemini 產生畫面失敗，改用免費版：%s", e)
+            return None
 
     def _scene_image(self, t, work: Path) -> Path | None:
         tcfg = self.cfg.thumbnail

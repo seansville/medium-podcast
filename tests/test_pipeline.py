@@ -265,6 +265,7 @@ def test_studio_thumbnail_picks_host_by_gender_and_mood(cfg, monkeypatch, tmp_pa
     from PIL import Image
     a = parse_feed(FIXTURE)[1]
     cfg.thumbnail.host_gender = "male"
+    cfg.thumbnail.ai_scene = False
     host = cfg.path(cfg.thumbnail.host_folder) / "male"
     host.mkdir(parents=True)
     for mood in ("smile", "surprised"):
@@ -283,7 +284,44 @@ def test_studio_thumbnail_picks_host_by_gender_and_mood(cfg, monkeypatch, tmp_pa
     monkeypatch.setattr(pl.notebook, "ask", fake_ask)
     monkeypatch.setattr(pl.thumbnail, "ensure_font", lambda fp, d: Path("font.ttf"))
     monkeypatch.setattr(pl.thumbnail_studio, "render",
-                        lambda t, out, font, person, seed='': seen.update(t=t, person=person) or out)
+                        lambda t, out, font, person, seed='', scene=None: seen.update(t=t, person=person) or out)
     p.make_thumbnail(a, rec, tmp_path / "ep")
     assert "smile、surprised" in prompts[0]
     assert seen["t"].mood == "surprised" and seen["person"] is not None
+
+
+def test_studio_ai_scene_uses_reference_and_falls_back(cfg, monkeypatch, tmp_path):
+    from PIL import Image
+    a = parse_feed(FIXTURE)[1]
+    cfg.thumbnail.host_gender = "male"
+    host = cfg.path(cfg.thumbnail.host_folder) / "male"
+    host.mkdir(parents=True)
+    Image.new("RGB", (40, 50)).save(host / "ref.png")
+    p = pl.Pipeline(cfg)
+    rec = p.state.ensure(a.guid, title=a.title, link=a.link, notebook_id="nb1")
+
+    async def fake_ask(nb, prompt):
+        assert "SCENE" in prompt
+        return "LINE1: 主題\nLINE2: 主張句\nCARD: 例子\nCHIP: 答\nSCENE: The host juggles glowing task cards"
+
+    calls, seen = {}, {}
+
+    def fake_gen(scene, gender, out, key, model, reference=None, host_left=False, accent_name=""):
+        calls.update(scene=scene, gender=gender, reference=reference.name)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (1376, 768)).save(out)
+        return out
+
+    monkeypatch.setattr(pl.notebook, "ask", fake_ask)
+    monkeypatch.setattr(pl.imagegen, "generate_host_scene", fake_gen)
+    monkeypatch.setattr(pl.thumbnail, "ensure_font", lambda fp, d: Path("font.ttf"))
+    monkeypatch.setattr(pl.thumbnail_studio, "render",
+                        lambda t, out, font, person, seed="", scene=None: seen.update(scene=scene) or out)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    # no key → free layout, no generation
+    p.make_thumbnail(a, rec, tmp_path / "ep")
+    assert seen["scene"] is None and not calls
+    (cfg.base_dir / ".env").write_text("GEMINI_API_KEY=k\n")
+    p.make_thumbnail(a, rec, tmp_path / "ep")
+    assert calls == {"scene": "The host juggles glowing task cards", "gender": "male", "reference": "ref.png"}
+    assert seen["scene"] == tmp_path / "ep" / "scene.png"

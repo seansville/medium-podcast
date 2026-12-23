@@ -34,6 +34,10 @@ PROMPT = (
 )
 
 
+SCENE_LINE = (
+    "\nSCENE: 用英文寫一句畫面描述（25 到 45 個英文字）：主持人在做什麼動作、什麼表情、手上或身邊有什麼"
+    "能代表本集重點的道具、在什麼場景。要具體、有動感、跟內容直接相關；不要出現任何文字、品牌或真實人物。"
+)
 MOOD_LINE = "\nMOOD: 主持人照片要用哪一種表情或手勢，從這些選一個最符合內容的詞，原樣輸出：{moods}"
 
 
@@ -44,12 +48,13 @@ class StudioText:
     card: str = ""
     chip: str = ""
     mood: str = ""
+    scene: str = ""
 
 
 def parse(answer: str, fallback_title: str) -> StudioText:
     fields: dict[str, str] = {}
     for line in (answer or "").splitlines():
-        m = re.match(r"\s*\**\s*(LINE1|LINE2|CARD|CHIP|MOOD)\s*\**\s*[:：]\s*\**\s*(.+)", line, re.I)
+        m = re.match(r"\s*\**\s*(LINE1|LINE2|CARD|CHIP|MOOD|SCENE)\s*\**\s*[:：]\s*\**\s*(.+)", line, re.I)
         if m:
             v = re.sub(r"\s*\[\d+(?:[,\s\d-]*)\]", "", m.group(2)).strip().strip("「」\"'*").strip()
             fields[m.group(1).upper()] = v
@@ -59,7 +64,7 @@ def parse(answer: str, fallback_title: str) -> StudioText:
         return StudioText(parts[0][:8], parts[1].strip()[:10] if len(parts) > 1 else "")
     return StudioText(fields["LINE1"][:8], fields.get("LINE2", "")[:10],
                       fields.get("CARD", "")[:14], fields.get("CHIP", "")[:6],
-                      fields.get("MOOD", "").strip().lower())
+                      fields.get("MOOD", "").strip().lower(), fields.get("SCENE", ""))
 
 
 # ---------------------------------------------------------------- presenter photo
@@ -257,13 +262,38 @@ def _bubble(canvas: Image.Image, text: str, chip: str, font_path: Path, theme: d
         x += f.getlength(ch)
 
 
+def host_on_left(seed: str) -> bool:
+    return _host_on_left(seed)
+
+
+def _ai_canvas(scene: Path, theme: dict, host_left: bool) -> tuple[Image.Image, tuple[int, int]]:
+    """Generated scene as the full background, darkened toward the text side."""
+    img = Image.open(scene).convert("RGB")
+    scale = max(SIZE[0] / img.width, SIZE[1] / img.height)
+    img = img.resize((int(img.width * scale) + 1, int(img.height * scale) + 1), Image.LANCZOS)
+    left, top = (img.width - SIZE[0]) // 2, (img.height - SIZE[1]) // 2
+    img = img.crop((left, top, left + SIZE[0], top + SIZE[1]))
+    w = SIZE[0]
+    xs = np.arange(w) / w
+    if host_left:
+        xs = 1 - xs
+    ramp = np.clip((0.62 - xs) / 0.45, 0, 1) * 0.72  # strongest at the text edge
+    mask = Image.fromarray((np.tile(ramp, (SIZE[1], 1)) * 255).astype(np.uint8), "L")
+    img = Image.composite(Image.new("RGB", SIZE, theme["base"]), img, mask)
+    host_box = (0, int(w * 0.45)) if host_left else (int(w * 0.55), w)
+    return img, host_box
+
+
 def render(text: StudioText, out: Path, font_path: Path, person: Image.Image | None,
-           accent: str = "", seed: str = "") -> Path:
+           accent: str = "", seed: str = "", scene: Path | None = None) -> Path:
     theme = _theme(seed or text.line1)
     host_left = _host_on_left(seed or text.line1)
-    canvas = _backdrop(theme, host_left)
-    host_box = _place_person(canvas, _grade(person) if person is not None else placeholder_person(),
-                             theme, host_left)
+    if scene is not None and scene.exists():
+        canvas, host_box = _ai_canvas(scene, theme, host_left)
+    else:
+        canvas = _backdrop(theme, host_left)
+        host_box = _place_person(canvas, _grade(person) if person is not None else placeholder_person(),
+                                 theme, host_left)
     d = ImageDraw.Draw(canvas)
     text_x0 = host_box[1] + 36 if host_left else 56
     text_x1 = SIZE[0] - 48 if host_left else host_box[0] - 24
@@ -272,7 +302,8 @@ def render(text: StudioText, out: Path, font_path: Path, person: Image.Image | N
     # Line 1: white, heavy. Line 2: dark text on an accent marker block (slightly tilted).
     f1 = _fit(text.line1, font_path, max_w, 120, 64)
     y = 70
-    d.text((text_x0, y), text.line1, font=f1, fill=(255, 255, 255))
+    d.text((text_x0, y), text.line1, font=f1, fill=(255, 255, 255),
+           stroke_width=3, stroke_fill=theme["base"])
     y += int(f1.size * 1.2)
     if text.line2:
         f2 = _fit(text.line2, font_path, max_w - 40, 96, 52)

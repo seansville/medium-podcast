@@ -83,20 +83,19 @@ uv run medium-podcast doctor         # 全部 ✅ 就可以了
 縮圖右側的虛構主持人是男、女各一組的照片，依旁白聲音自動挑選。產生方式見 [docs/host-prompts.md](docs/host-prompts.md)，只要做一次。
 放好照片後執行 `uv sync --extra cutout`，讓程式能自動去背。
 
-### 6b.（選擇性，付費）AI 情境背景縮圖
+### 6b. 每集用 Gemini 生成主持人畫面（付費，約 US$0.07／張）
 
-預設不開啟。想要縮圖上有 AI 產生的人物情境圖時，把 `config.toml` 的 `thumbnail.ai_scene` 改成 `true`，並設定 Gemini 金鑰。每張約 US$0.07（約 NT$2），需要綁定付款方式。
+開啟後，每集縮圖都會由 Gemini 生成主持人配合內容的動作、表情、道具和場景，文字仍由程式排版。沒有金鑰或生成失敗時，自動改用免費版。
 
-1. 到 [Google AI Studio](https://aistudio.google.com/apikey)，用你的 Google 帳號登入，按「Create API key」。可以選剛才建的 `medium-podcast` 專案。
-2. 依畫面提示為該專案「Set up billing」（生圖沒有免費額度）。建議到 Google Cloud 的「帳單 → 預算與快訊」設一個每月上限提醒，例如 US$5。
-3. 在 `~/medium-podcast/` 建一個 `.env` 檔，內容只有一行（已被 `.gitignore` 排除，不會上傳）：
+1. 到 [Google AI Studio 的 API 金鑰頁](https://aistudio.google.com/apikey)，按「Create API key」，選 `medium-podcast` 專案。
+2. 生圖模型沒有免費額度，需要在該專案開通付款（AI Studio 會提示「Set up billing」）。建議在 Google Cloud「帳單 → 預算與快訊」設每月上限提醒，例如 US$5。
+3. 在 `~/medium-podcast/` 建立 `.env`，只寫一行（不會上傳 GitHub，也不要貼到任何聊天）：
    ```
-   GEMINI_API_KEY=你的金鑰
+   touch .env && open -e .env
+   # 內容：GEMINI_API_KEY=你的金鑰
    ```
-   可以用 `open -e .env` 編輯。**金鑰不要貼到聊天或任何地方。**
-4. 預覽：`uv run medium-podcast thumbnail <文章網址> --new`
-
-沒有金鑰時，縮圖會自動改用影片畫面當背景，不會影響影片上傳。
+4. （建議）把在 Gemini App 選定的主持人照片存成 `host/male/ref.png`、`host/female/ref.png`，Gemini 會照這張的長相生成，每集都是同一個人。
+5. 確認 `config.toml` 的 `[thumbnail]` 裡是 `ai_scene = true`。
 
 ### 7.（選擇性）申請 YouTube API 審核，讓影片能直接公開
 
