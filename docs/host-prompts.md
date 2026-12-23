@@ -13,7 +13,7 @@
 
 ### 基本設定（男）
 
-> Photorealistic studio portrait of a fictional Taiwanese man in his early 30s, a tech podcast host. Short neat black hair, clean-shaven, no glasses, no hat. Wearing a plain dark navy crew-neck sweater. Chest-up framing, body turned slightly to the left of the frame. Plain light grey seamless studio background, soft even studio lighting, sharp focus, 4:5 portrait. He is not any real or famous person. Expression: confident friendly smile, looking at the camera.
+> Photorealistic studio portrait of a fictional Taiwanese man in his early 40s, a scholarly tech podcast host with the look of a university professor. Neat side-parted black hair with a hint of grey at the temples, clean-shaven, thin metal-framed glasses, no hat. Wearing a light blue Oxford shirt under a charcoal tweed blazer, no tie. Chest-up framing, body turned slightly to the left of the frame. Plain light grey seamless studio background, soft even studio lighting, no glare on the glasses, sharp focus, 4:5 portrait. He is not any real or famous person. Expression: calm, thoughtful, friendly smile, looking at the camera.
 
 ### 基本設定（女）
 
